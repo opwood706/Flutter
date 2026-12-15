@@ -25,7 +25,7 @@ void main() {
     await pumpIntro(tester);
 
     expect(find.text(GameConfig.title), findsOneWidget);
-    expect(find.text(GameConfig.subtitle), findsOneWidget);
+    expect(find.text('Hello world'), findsOneWidget);
     expect(find.byKey(IntroScreen.startButtonKey), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

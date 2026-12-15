@@ -249,19 +249,22 @@ class _Title extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: 8 * scale),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              GameConfig.subtitle,
-              style: TextStyle(
-                color: const Color(0xFFB3E5FC),
-                fontSize: 16 * scale,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 6,
+          // 부제가 비어 있으면 그리지 않는다.
+          if (GameConfig.subtitle.isNotEmpty) ...[
+            SizedBox(height: 8 * scale),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                GameConfig.subtitle,
+                style: TextStyle(
+                  color: const Color(0xFFB3E5FC),
+                  fontSize: 16 * scale,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 6,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

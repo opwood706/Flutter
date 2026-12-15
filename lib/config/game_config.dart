@@ -5,10 +5,10 @@ class GameConfig {
   const GameConfig._();
 
   /// 인트로 화면에 크게 보이는 게임 이름.
-  static const String title = '별빛 모험';
+  static const String title = 'Hello world';
 
-  /// 제목 아래 영문 부제.
-  static const String subtitle = 'STARLIGHT QUEST';
+  /// 제목 아래 부제. 비워 두면 화면에 나오지 않는다.
+  static const String subtitle = '';
 
   /// 시작 버튼 문구.
   static const String startLabel = '게임 시작';
