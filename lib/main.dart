@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'game/pages/game_page.dart';
+import 'intro/pages/intro_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +28,8 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const GamePage(),
+      // 인트로를 먼저 보여 주고, 시작하면 게임(GamePage)으로 넘어간다.
+      home: const IntroPage(),
     );
   }
 }
