@@ -166,4 +166,71 @@ void main() {
     expect(before, greaterThan(500));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('일시정지, 앱이 가려질 때 멈춤, 뒤로 가기, 탐험 포기', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+
+    Future<void> run(int frames) async {
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    // 오른쪽 위 버튼으로 멈추면 시간이 가지 않는다.
+    await tester.tap(find.bySemanticsLabel('일시정지'));
+    await tester.pump();
+    expect(find.text('잠시 멈춤'), findsOneWidget);
+    final t = game.timeLeft;
+    await run(60);
+    expect(game.timeLeft, t);
+
+    // 계속하기를 누르면 다시 돈다.
+    await tester.tap(find.text('계속하기'));
+    await run(30);
+    expect(find.text('잠시 멈춤'), findsNothing);
+    expect(game.timeLeft, lessThan(t));
+
+    // 앱이 뒤로 가면 멈추고, 돌아와도 직접 계속하기 전까지 멈춰 있다.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('잠시 멈춤'), findsOneWidget);
+    final t2 = game.timeLeft;
+    await run(30);
+    expect(game.timeLeft, t2);
+
+    // 휴대폰 뒤로 가기는 앱을 끄지 않고 멈춤을 켜고 끈다.
+    await tester.binding.handlePopRoute();
+    await run(5);
+    expect(find.text('잠시 멈춤'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('잠시 멈춤'), findsOneWidget);
+
+    // 탐험 포기: 확인하면 가방을 잃고 은신처로 돌아온다.
+    game.player.addToBag('gold_acorn');
+    await tester.tap(find.text('탐험 포기'));
+    await run(30); // 판 화면은 늘 다음 프레임을 그려서 pumpAndSettle 을 쓰지 않는다.
+    expect(find.text('탐험을 포기할까요?'), findsOneWidget);
+    await tester.tap(find.text('포기하기'));
+    await run(30);
+    await tester.pumpAndSettle();
+    expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
+    expect(find.textContaining('지난 탐험: 탐험 포기'), findsOneWidget);
+    expect(find.textContaining('황금 도토리'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

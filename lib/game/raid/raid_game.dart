@@ -2,8 +2,9 @@ import 'dart:math';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show KeyEventResult;
+import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
 import '../models/game_data.dart';
 import '../models/raid_result.dart';
@@ -42,6 +43,10 @@ class RaidGame extends FlameGame with KeyboardEvents {
   double extractProgress = 0;
   final double extractTotal = GameData.extractSeconds;
   bool ended = false;
+
+  /// 일시정지 상태. 화면(RaidPage)이 이 값을 보고 멈춤 창을 띄운다.
+  final ValueNotifier<bool> pauseNotifier = ValueNotifier(false);
+  bool get isRaidPaused => pauseNotifier.value;
   LootCrate? _nearCrate;
   final Vector2 _camPos = Vector2.zero();
 
@@ -97,12 +102,42 @@ class RaidGame extends FlameGame with KeyboardEvents {
   @override
   void update(double dt) {
     // 앱이 잠깐 멈췄다 돌아오면 dt 가 커질 수 있어 한 번에 너무 많이 움직이지 않게 막는다.
+    // 멈춰 있으면 아무것도 움직이지 않는다(화면은 그대로 그린다).
+    if (isRaidPaused) return;
     final step = min(dt, 0.05);
     if (!ended) _applyInput();
     super.update(step);
     if (ended) return;
     _raidUpdate(step);
     _followCamera(step);
+  }
+
+  /// 판을 멈추거나 다시 돌린다. 멈출 때 누르고 있던 손가락·키는 모두 뗀 것으로 친다.
+  void setPaused(bool value) {
+    if (value && ended) return;
+    if (pauseNotifier.value == value) return;
+    pauseNotifier.value = value;
+    if (value) {
+      _keys.clear();
+      if (hud.isLoaded) hud.releaseAll();
+    }
+  }
+
+  void togglePause() => setPaused(!isRaidPaused);
+
+  /// 멈춤 창에서 "탐험 포기": 쓰러진 것처럼 가방 물건을 잃고 은신처로 돌아간다.
+  void giveUp() {
+    if (ended) return;
+    pauseNotifier.value = false;
+    _finish(false, '탐험 포기');
+  }
+
+  @override
+  void lifecycleStateChange(AppLifecycleState state) {
+    super.lifecycleStateChange(state);
+    // 전화·알림창·홈 버튼으로 앱이 가려지면 판을 멈춘다. 돌아와도 직접 "계속하기"를
+    // 눌러야 다시 돈다(돌아오자마자 적에게 맞지 않게).
+    if (state != AppLifecycleState.resumed) setPaused(true);
   }
 
   void _raidUpdate(double dt) {
@@ -206,6 +241,14 @@ class RaidGame extends FlameGame with KeyboardEvents {
       ..addAll(keysPressed);
     if (event is KeyDownEvent && !ended) {
       final k = event.logicalKey;
+      if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.keyP) {
+        togglePause();
+        return KeyEventResult.handled;
+      }
+      if (isRaidPaused) {
+        _keys.clear();
+        return KeyEventResult.handled;
+      }
       if (k == LogicalKeyboardKey.space) {
         player.dodge();
       } else if (k == LogicalKeyboardKey.keyR) {
@@ -278,10 +321,12 @@ class RaidGame extends FlameGame with KeyboardEvents {
 
   // ---------- 손가락 입력 ----------
   void pointerDown(int pointer, Offset local) {
+    if (isRaidPaused || ended) return;
     if (hud.isLoaded) hud.pointerDown(pointer, local);
   }
 
   void pointerMove(int pointer, Offset local) {
+    if (isRaidPaused) return;
     if (hud.isLoaded) hud.pointerMove(pointer, local);
   }
 

@@ -45,13 +45,10 @@ class _GamePageState extends State<GamePage> {
           case GameScreen.hideout:
             return HideoutPage(controller: _controller);
           case GameScreen.raid:
-            // 판 도중에는 뒤로 가기로 앱이 꺼지지 않게 막는다.
-            return PopScope(
-              canPop: false,
-              child: RaidPage(
-                key: ValueKey(_controller.progress.raidsPlayed),
-                controller: _controller,
-              ),
+            // 판 도중 뒤로 가기는 RaidPage 가 막고 일시정지로 바꾼다.
+            return RaidPage(
+              key: ValueKey(_controller.progress.raidsPlayed),
+              controller: _controller,
             );
         }
       },

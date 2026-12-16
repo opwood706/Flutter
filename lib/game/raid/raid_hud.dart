@@ -100,6 +100,16 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     }
   }
 
+  /// 모든 손가락을 뗀 것으로 친다(일시정지할 때).
+  void releaseAll() {
+    for (final stick in [moveStick, aimStick]) {
+      if (stick.finger != -1) stick.release(stick.finger);
+    }
+    for (final b in _buttons) {
+      if (b.finger != -1) b.release(b.finger);
+    }
+  }
+
   // ---------- 상태 ----------
 
   void showMessage(String text, double seconds) {
