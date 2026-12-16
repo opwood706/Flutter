@@ -7,6 +7,7 @@ import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
 import 'package:hello_world/game/raid/map_data.dart';
+import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,5 +114,56 @@ void main() {
         Collision.lineOfSight(Vector2(200, 450), Vector2(800, 450)), isFalse);
     expect(
         Collision.lineOfSight(Vector2(100, 750), Vector2(3000, 750)), isTrue);
+  });
+
+  test('길 찾기는 건물을 돌아가는 길을 낸다', () {
+    // 첫 건물(300,300,420,300) 왼쪽에서 오른쪽으로.
+    final from = Vector2(240, 450);
+    final to = Vector2(780, 450);
+    expect(NavGrid.clearPath(from, to, 18), isFalse);
+    final path = NavGrid.findPath(from, to, r: 18)!;
+    expect(path.last.distanceTo(to), lessThan(0.001));
+    var a = from;
+    for (final p in path) {
+      // 점과 점 사이는 건물을 지나지 않는다.
+      expect(Collision.lineOfSight(a, p), isTrue);
+      a = p;
+    }
+    // 막힘이 없으면 바로 간다.
+    expect(NavGrid.findPath(Vector2(100, 750), Vector2(3000, 750))!.length, 1);
+  });
+
+  testWidgets('쫓는 적은 건물을 돌아서 온다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final game = _raidGame(tester);
+
+    // 다른 적은 치우고 들쥐 하나만 건물 왼쪽에, 너구리는 오른쪽에 둔다.
+    final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
+    for (final e in [...game.enemies]) {
+      if (!identical(e, rat)) {
+        e.dead = true;
+        e.removeFromParent();
+        game.enemies.remove(e);
+      }
+    }
+    rat.position.setValues(250, 450);
+    game.player.position.setValues(770, 450);
+    game.player.hp = 9999;
+    rat.takeDamage(0); // 맞아서 너구리 쪽을 안다.
+
+    final before = rat.position.distanceTo(game.player.position);
+    for (var i = 0; i < 480; i++) {
+      game.player.position.setValues(770, 450);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // 벽에 막혀 멈추지 않고 돌아와서 가까이 붙는다.
+    expect(rat.position.distanceTo(game.player.position), lessThan(80));
+    expect(before, greaterThan(500));
+    expect(tester.takeException(), isNull);
   });
 }
