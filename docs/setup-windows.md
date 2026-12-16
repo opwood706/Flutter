@@ -8,20 +8,23 @@ PowerShell에서:
 
 ```powershell
 winget install --id Git.Git -e
-mkdir C:\dev
-cd C:\dev
+mkdir C:\src
+cd C:\src
 curl.exe -L -o flutter.zip https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.3-stable.zip
-Expand-Archive flutter.zip -DestinationPath C:\dev
+Expand-Archive flutter.zip -DestinationPath C:\src
 del flutter.zip
-[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\dev\flutter\bin", "User")
+[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\src\flutter\bin", "User")
 ```
 
-PowerShell 창을 닫고 새로 연 뒤 `flutter --version` 이 3.50.3 을 보여 주면 된다.
+PowerShell 창을 닫고 새로 연 뒤 `flutter --version` 이 3.50.3 을 보여 주면 된다. SDK 폴더 이름이 `flutter`라서 게임 폴더 `Flutter`와 같은 위치에 두면 윈도우에서 한 폴더로 섞인다. 꼭 `C:\src`에 푼다.
+
+`flutter pub get`이 "symlink support" 오류로 끝나면 `start ms-settings:developers`로 설정을 열어 개발자 모드를 켠다.
 
 ## 2. 게임 받아서 크롬으로 실행 (이번 주)
 
 ```powershell
-cd C:\dev
+mkdir -Force $env:USERPROFILE\Document
+cd $env:USERPROFILE\Document
 git clone https://github.com/opwood706/Flutter.git
 cd Flutter
 git checkout dev
@@ -32,6 +35,7 @@ flutter run -d chrome
 - 조작: W A S D 이동, 방향키 조준·사격, Space 구르기, R 재장전, E 줍기, Q 주스. 마우스로 화면 왼쪽·오른쪽을 끌면 휴대폰 스틱처럼 움직인다.
 - 게임 창을 한 번 클릭해야 키보드가 먹는다.
 - 터미널에 빨간 오류가 나오면 그 글을 복사해 대화에 붙여 주면 바로 고친다.
+- 개발은 이 폴더(`Document\Flutter`) 한 곳에서만 한다. Claude Code에서는 `/animalwars`로 실행하고 `/gitpush`로 올린다.
 - 이미 받아 둔 저장소라면 `git pull` 만 하고 `flutter pub get` 부터 다시 한다.
 
 ## 3. Android Studio 설치 (휴대폰 실행 전)

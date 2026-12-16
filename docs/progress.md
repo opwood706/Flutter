@@ -4,7 +4,7 @@
 
 ## 매 세션 시작 순서
 
-코드와 문서의 기준은 GitHub 저장소 opwood706/Flutter 다(2026-12-16부터). 게임 코드는 `lib/game/`. 작업은 dev 브랜치에서 한다. 작업 단위를 마치면 로컬 커밋만 하고 /mnt/project-files/game-pending/ 에 git bundle 사본을 둔다. GitHub 푸시는 결과물을 사용자에게 보여 주고 사용자가 승인했을 때만 한다(2026-12-16 사용자 요청). main에 합치는 것은 사용자가 한다. 옛 Godot 판은 opwood706/animal-party-over-ai-project(참고용).
+코드와 문서의 기준은 GitHub 저장소 opwood706/Flutter 다(2026-12-16부터). 게임 코드는 `lib/game/`. 작업은 dev 브랜치에서 한다. 작업 단위를 마치면 로컬 커밋만 하고 /mnt/project-files/game-pending/ 에 git bundle 사본을 둔다. GitHub 푸시는 결과물을 사용자에게 보여 주고 사용자가 승인했을 때만 한다(2026-12-16 사용자 요청). 사용자가 `/gitpush`를 입력하면 승인으로 본다. 윈도우 PC의 개발 폴더는 `Document\Flutter` 한 곳이다. main에 합치는 것은 사용자가 한다. 옛 Godot 판은 opwood706/animal-party-over-ai-project(참고용).
 
 1. `docs/progress.md`(이 파일), `docs/decisions.md`, `docs/gdd.md`를 읽는다.
 2. 사용자가 PC나 휴대폰에서 실행해 보고 남긴 오류나 의견이 있으면 그것부터 고친다.
