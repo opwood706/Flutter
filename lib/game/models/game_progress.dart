@@ -1,0 +1,94 @@
+import 'game_data.dart';
+
+/// 판과 판 사이에 남는 모든 것(코인, 보관함, 은신처 단계, 장착 무기, 기록).
+class GameProgress {
+  GameProgress({
+    this.coins = 0,
+    Map<String, int>? stash,
+    Map<String, int>? upgrades,
+    this.equippedWeapon = GameData.defaultWeapon,
+    this.raidsPlayed = 0,
+    this.raidsSurvived = 0,
+  })  : stash = stash ?? {},
+        upgrades = upgrades ?? {for (final k in GameData.upgradeKeys) k: 0};
+
+  static const saveVersion = 1;
+
+  int coins;
+
+  /// 물건 id -> 개수
+  final Map<String, int> stash;
+
+  /// 시설 id -> 단계
+  final Map<String, int> upgrades;
+  String equippedWeapon;
+  int raidsPlayed;
+  int raidsSurvived;
+
+  int upgradeLevel(String key) => upgrades[key] ?? 0;
+
+  int upgradeValue(String key) =>
+      GameData.upgrades[key]!.values[upgradeLevel(key)];
+
+  /// 다음 단계 비용. 이미 최대 단계면 -1
+  int upgradeCost(String key) {
+    final costs = GameData.upgrades[key]!.costs;
+    final level = upgradeLevel(key);
+    return level >= costs.length ? -1 : costs[level];
+  }
+
+  int get maxHp => upgradeValue('bed');
+  int get bagSlots => upgradeValue('bag');
+
+  bool isWeaponUnlocked(String id) {
+    final w = GameData.weapons[id];
+    if (w == null) return false;
+    return upgradeLevel('workbench') >= w.unlockWorkbench;
+  }
+
+  int get stashCount => stash.values.fold(0, (a, b) => a + b);
+
+  int get stashValue => stash.entries.fold(
+        0,
+        (sum, e) => sum + GameData.itemValue(e.key) * e.value,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'version': saveVersion,
+        'coins': coins,
+        'stash': stash,
+        'upgrades': upgrades,
+        'equipped_weapon': equippedWeapon,
+        'raids_played': raidsPlayed,
+        'raids_survived': raidsSurvived,
+      };
+
+  /// 저장 파일을 읽는다. 이상한 값은 버리고 기본값으로 채운다.
+  factory GameProgress.fromJson(Map<String, dynamic> data) {
+    int asInt(Object? v) => v is num ? v.toInt() : 0;
+
+    final p = GameProgress(coins: asInt(data['coins']).clamp(0, 1 << 30));
+    final savedStash = data['stash'];
+    if (savedStash is Map) {
+      for (final e in savedStash.entries) {
+        final id = e.key.toString();
+        final n = asInt(e.value);
+        if (GameData.items.containsKey(id) && n > 0) p.stash[id] = n;
+      }
+    }
+    final savedUpgrades = data['upgrades'];
+    if (savedUpgrades is Map) {
+      for (final key in GameData.upgradeKeys) {
+        final max = GameData.upgrades[key]!.maxLevel;
+        p.upgrades[key] = asInt(savedUpgrades[key]).clamp(0, max);
+      }
+    }
+    final weapon =
+        data['equipped_weapon']?.toString() ?? GameData.defaultWeapon;
+    p.equippedWeapon =
+        p.isWeaponUnlocked(weapon) ? weapon : GameData.defaultWeapon;
+    p.raidsPlayed = asInt(data['raids_played']).clamp(0, 1 << 30);
+    p.raidsSurvived = asInt(data['raids_survived']).clamp(0, 1 << 30);
+    return p;
+  }
+}

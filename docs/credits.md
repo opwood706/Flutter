@@ -1,0 +1,19 @@
+# 출처와 라이선스
+
+게임에 들어가는 외부 엔진·패키지·에셋·글꼴은 모두 여기에 적는다. 새로 넣을 때마다 이름, 만든 이, 라이선스, 받은 곳, 쓰는 곳을 한 줄로 추가한다.
+
+| 이름 | 만든 이 | 라이선스 | 받은 곳 | 쓰는 곳 |
+|---|---|---|---|---|
+| Flutter SDK 3.50 | The Flutter Authors | BSD-3-Clause | https://flutter.dev | 앱 전체 |
+| Flame 1.38 | Blue Fire | MIT | https://pub.dev/packages/flame | 판(게임 루프, 카메라, 그리기) |
+| material_ui 1.14 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/material_ui | 은신처 화면 위젯 |
+| shared_preferences 2.5 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/shared_preferences | 저장 |
+
+- 출시 빌드의 크레딧 화면에 Flutter의 `showLicensePage` 를 연결하면 위 패키지 라이선스 문구가 자동으로 모여 보인다. 3주 차 크레딧 화면에 넣는다.
+- 지금 그림은 모두 코드로 그린 도형이다.
+- 옛 Godot 판(opwood706/animal-party-over-ai-project)은 Godot Engine(MIT)을 썼지만 이 앱에는 들어가지 않는다.
+
+## 3주 차에 넣을 예정
+
+- Kenney 에셋(CC0): https://kenney.nl/assets . 팩마다 들어 있는 License.txt를 확인하고 여기에 팩 이름을 적는다.
+- Noto Sans KR(SIL Open Font License 1.1): Google Fonts. 글꼴 라이선스 파일을 프로젝트에 함께 넣는다.

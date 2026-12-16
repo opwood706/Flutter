@@ -1,0 +1,79 @@
+# 진행 기록
+
+다음 세션은 이 파일을 먼저 읽고, 맨 아래 "다음 할 일"의 첫 줄부터 이어 간다. 세션이 끝날 때 날짜별 기록과 다음 할 일을 고친다.
+
+## 매 세션 시작 순서
+
+코드와 문서의 기준은 GitHub 저장소 opwood706/Flutter 다(2026-12-16부터). 게임 코드는 `lib/game/`. 작업은 dev 브랜치에서 한다. 작업 단위를 마치면 로컬 커밋만 하고 /mnt/project-files/game-pending/ 에 git bundle 사본을 둔다. GitHub 푸시는 결과물을 사용자에게 보여 주고 사용자가 승인했을 때만 한다(2026-12-16 사용자 요청). main에 합치는 것은 사용자가 한다. 옛 Godot 판은 opwood706/animal-party-over-ai-project(참고용).
+
+1. `docs/progress.md`(이 파일), `docs/decisions.md`, `docs/gdd.md`를 읽는다.
+2. 사용자가 PC나 휴대폰에서 실행해 보고 남긴 오류나 의견이 있으면 그것부터 고친다.
+3. 밸런스 숫자는 `lib/game/models/game_data.dart`, 맵 배치는 `lib/game/raid/map_data.dart`에서만 바꾼다.
+4. 새 결정은 `docs/decisions.md`에 이유 한 줄과 함께 적는다.
+5. 바꾼 뒤 `flutter analyze`(오류 0)와 `flutter test`(모두 통과)를 확인한다.
+6. 끝날 때 이 파일의 날짜별 기록과 "다음 할 일"을 고치고 로컬 커밋 + bundle 저장. 푸시는 사용자 승인 뒤.
+
+## 폴더 구조
+
+```
+lib/
+  main.dart                       게임 시작, 가로 화면·몰입 모드
+  game/
+    models/game_data.dart         물건·무기·적·업그레이드 표, 판 설정
+    models/game_progress.dart     코인, 보관함, 시설 단계, 장착 무기, 기록(저장 형식)
+    models/raid_result.dart       판 결과
+    services/save_service.dart    shared_preferences 저장·불러오기
+    controllers/game_controller.dart  은신처 ↔ 판 흐름, 팔기·업그레이드·장착
+    pages/game_page.dart          첫 화면(불러오기 → 은신처/판)
+    pages/hideout_page.dart       은신처 화면
+    pages/raid_page.dart          판 화면(손가락 입력을 게임에 넘김)
+    raid/raid_game.dart           판: 생성, 시간, 줍기, 탈출 판정, 카메라, 키보드
+    raid/map_data.dart            맵 크기, 건물, 상자, 적, 탈출구 위치
+    raid/map_layer.dart           땅·길·건물 그리기
+    raid/collision.dart           원·사각형 충돌, 시야 선
+    raid/player.dart              플레이어 너구리
+    raid/enemy.dart               적(근접형, 원거리형)
+    raid/bullet.dart              총알
+    raid/loot_crate.dart          상자와 떨어진 자루
+    raid/extraction_zone.dart     탈출구
+    raid/raid_hud.dart            판 HUD(글씨, 스틱, 버튼, 화살표, 안내)
+    raid/hud_controls.dart        가상 스틱, 화면 버튼, 탈출 화살표
+    raid/draw_utils.dart          그리기 도우미, 글꼴
+  home/, chat/                    사용자가 만든 MVC 뼈대(게임과 무관, 그대로 둠)
+test/widget_test.dart             은신처 → 판 → 이동 → 탈출 → 보관함, 저장 검증, 충돌 테스트
+docs/                             기획서, 결정, 진행, 설치 안내, 스토어 체크리스트, 출처
+```
+
+## 2026-12-15 ~ 12-16 (Godot 판)
+
+- 기획서, 회색 상자 핵심 판, 은신처, 저장, 열매 주스, 탈출 화살표, 첫 판 안내까지 Godot 4.7로 만들었다(자세한 내용은 Godot 저장소 docs/progress.md).
+
+## 2026-12-16 (Flutter로 옮김)
+
+- 사용자 요청으로 개발 저장소를 opwood706/Flutter 로 바꾸고, Godot 판 전체를 Flame으로 옮겼다. 규칙·숫자·문구는 Godot 판과 같다.
+- 맵 1개(건물 11, 상자 22, 적 13, 탈출구 2), 이동·조준 자동 사격·구르기·재장전·줍기·주스, 적 3종(시야 선, 근접·원거리, 배회), 5분 제한, 3초 탈출, 쓰러지면 가방 잃음
+- 은신처: 코인, 보관함 목록, 모두 팔기, 시설 3종 업그레이드, 무기 4종 장착, 처음부터(확인 창), 지난 탐험 결과
+- 조작: 왼쪽·오른쪽 떠 있는 스틱, 구르기·재장전·줍기·주스 버튼(여러 손가락). PC는 WASD 이동, 방향키 조준·사격, Space 구르기, R 재장전, E 줍기, Q 주스
+- 가로 화면 고정, 몰입 모드, 판 도중 뒤로 가기 막음, 앱 이름 "털뭉치 탐험대"
+- 검증: 클라우드 컴퓨터 Flutter 3.50.3에서 `flutter analyze` 오류 0, `flutter test` 5개 통과(은신처 → 판 → 손가락으로 이동 → 탈출 → 보관함 반영까지), `flutter build web` 성공. 갤럭시 S21 가로 크기로 화면 사진을 찍어 은신처 배치를 다듬었다.
+
+## 사용자 확인 결과
+
+- 2026-12-15: 구글 플레이 개발자 계정은 새로 만든다(테스터 12명 14일 비공개 테스트 적용). 비공개 테스트 12/26 시작, 첫 AAB 12/24까지.
+- PC·휴대폰 실행 결과: 아직 없음
+
+## 알려진 문제와 위험
+
+- 실제 안드로이드 기기와 윈도우 PC에서는 아직 실행해 보지 않았다(클라우드에는 안드로이드 SDK가 없음).
+- applicationId 가 `com.example.hello_world` 임시값이다. 첫 업로드 전 사용자가 정한 이름으로 바꾼다(namespace 와 MainActivity 패키지는 따로 둔다).
+- pubspec 이름이 `hello_world` 다. 바꾸면 모든 import 가 바뀌므로 사용자와 정한 뒤 한 번에 바꾼다.
+- 적 길 찾기가 없어 건물 뒤에서 벽에 붙어 미끄러진다.
+- 한글은 기기 기본 글꼴을 쓴다. 3주 차에 Noto Sans KR(OFL)을 넣으면 `GameFonts.family` 와 테마 글꼴을 함께 바꾼다.
+- 화면 버튼 크기·위치는 갤럭시 S21에서 직접 눌러 보고 조정해야 한다.
+
+## 다음 할 일 (위에서부터)
+
+1. 사용자 PC·휴대폰 첫 실행 오류 수정(오류 메시지를 받으면 바로)
+2. 적 길 찾기(격자 A*)
+3. 일시정지 버튼, 앱이 백그라운드로 가면 판 멈춤
+4. 2주 차: 첫 AAB를 12/24까지(비공개 테스트 12/26 시작용), 효과음, 아이콘 초안
