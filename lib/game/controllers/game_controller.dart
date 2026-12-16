@@ -4,6 +4,7 @@ import '../models/game_data.dart';
 import '../models/game_progress.dart';
 import '../models/raid_result.dart';
 import '../services/save_service.dart';
+import '../services/sound_service.dart';
 
 enum GameScreen { loading, hideout, raid }
 
@@ -25,6 +26,7 @@ class GameController extends ChangeNotifier {
 
   Future<void> initialize() async {
     _progress = await _service.load();
+    GameSounds.enabled = _progress.soundOn;
     final lost = _progress.activeRaidItems;
     if (lost != null) {
       // 지난번 판 도중에 앱이 꺼졌다. 탐험 포기처럼 실패한 판으로 마무리한다.
@@ -80,6 +82,14 @@ class GameController extends ChangeNotifier {
     _progress = GameProgress();
     _lastResult = null;
     _message = '처음부터 다시 시작해요.';
+    _saveAndNotify();
+  }
+
+  /// 효과음을 켜고 끈다.
+  void toggleSound() {
+    _progress.soundOn = !_progress.soundOn;
+    GameSounds.enabled = _progress.soundOn;
+    _message = _progress.soundOn ? '소리를 켰어요.' : '소리를 껐어요.';
     _saveAndNotify();
   }
 

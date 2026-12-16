@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../models/game_data.dart';
+import '../services/sound_service.dart';
 import 'bullet.dart';
 import 'collision.dart';
 import 'draw_utils.dart';
@@ -75,6 +76,7 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
       if (_reloadLeft <= 0) {
         _reloadLeft = 0;
         mag = weapon.mag;
+        GameSounds.play(GameSounds.reload, volume: 0.6);
       }
     }
 
@@ -111,6 +113,7 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     }
     mag -= 1;
     _fireCooldown = weapon.fireInterval;
+    GameSounds.play(GameSounds.shoot, volume: 0.5);
     final spread = weapon.spreadDeg * pi / 180;
     final baseAngle = atan2(facing.y, facing.x);
     for (var i = 0; i < weapon.pellets; i++) {
@@ -139,12 +142,14 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     _dodgeDir.setFrom(_lastMove.length > 0.1 ? _lastMove.normalized() : facing);
     _dodgeLeft = dodgeTime;
     _dodgeCd = dodgeCooldown;
+    GameSounds.play(GameSounds.dodge, volume: 0.5);
   }
 
   void takeDamage(int amount) {
     if (!alive || isDodging) return; // 구르는 동안은 무적
     hp = max(hp - amount, 0);
     _hurtFlash = 0.15;
+    GameSounds.play(GameSounds.hurt, volume: 0.8);
     if (hp == 0) {
       alive = false;
       game.onPlayerDied();
@@ -157,6 +162,7 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     heals -= 1;
     hp = min(hp + GameData.healAmount, maxHp);
     _healFlash = 0.3;
+    GameSounds.play(GameSounds.heal, volume: 0.7);
     return true;
   }
 

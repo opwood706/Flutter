@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
 import '../models/game_data.dart';
 import '../models/raid_result.dart';
+import '../services/sound_service.dart';
 import 'enemy.dart';
 import 'extraction_zone.dart';
 import 'loot_crate.dart';
@@ -62,6 +63,8 @@ class RaidGame extends FlameGame with KeyboardEvents {
 
   @override
   Future<void> onLoad() async {
+    // 효과음은 기다리지 않고 불러 둔다(다 불러지기 전에는 소리 없이 진행).
+    GameSounds.preload();
     world.add(MapLayer());
     for (final p in MapData.extracts) {
       final z = ExtractionZone(p.clone());
@@ -271,6 +274,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
     if (ended || crate == null) return;
     final taken = crate.takeItems(player);
     if (taken > 0) {
+      GameSounds.play(GameSounds.pickup, volume: 0.6);
       onBagChanged?.call(player.bag.length);
       hud.showMessage('$taken개를 주웠어요', 1.5);
     } else if (player.isBagFull) {
@@ -320,6 +324,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
       seconds: GameData.raidSeconds - timeLeft,
       lost: survived ? 0 : player.bag.length,
     );
+    GameSounds.play(survived ? GameSounds.extract : GameSounds.fail);
     pauseEngine();
     onFinished(result);
   }

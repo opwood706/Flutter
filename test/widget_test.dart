@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flame/game.dart';
@@ -10,6 +12,7 @@ import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
 import 'package:hello_world/game/services/save_service.dart';
+import 'package:hello_world/game/services/sound_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +29,11 @@ RaidGame _raidGame(WidgetTester tester) {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // 테스트에는 소리 장치가 없다.
+    GameSounds.disabledForTests = true;
+  });
 
   testWidgets('은신처가 뜨고 탐험을 시작하면 판이 돌아간다', (tester) async {
     useGalaxyS21Landscape(tester);
@@ -101,8 +108,8 @@ void main() {
     }
     // 상자 옆에서 물건을 줍는다.
     final game = _raidGame(tester);
-    final crate = game.crates.firstWhere(
-        (c) => c.items.any((id) => GameData.items.containsKey(id)));
+    final crate = game.crates
+        .firstWhere((c) => c.items.any((id) => GameData.items.containsKey(id)));
     game.player.position.setFrom(crate.position);
     await tester.pump(const Duration(milliseconds: 16));
     game.interact();
@@ -275,5 +282,30 @@ void main() {
     expect(find.textContaining('지난 탐험: 탐험 포기'), findsOneWidget);
     expect(find.textContaining('황금 도토리'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('은신처 소리 버튼은 켬·끔을 바꾸고 저장한다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 켬'), findsOneWidget);
+    expect(GameSounds.enabled, isTrue);
+    await tester.tap(find.text('소리 켬'));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 끔'), findsOneWidget);
+    expect(GameSounds.enabled, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(prefs.getString('animal_party_save')!) as Map;
+    expect(saved['sound_on'], isFalse);
+    // 다시 켜 둔다(다른 테스트에 영향 없게).
+    await tester.tap(find.text('소리 끔'));
+    await tester.pumpAndSettle();
+    expect(GameSounds.enabled, isTrue);
+  });
+
+  test('효과음 파일이 모두 있다', () {
+    for (final name in GameSounds.all) {
+      expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);
+    }
   });
 }

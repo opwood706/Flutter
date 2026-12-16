@@ -8,9 +8,13 @@
 | Flame 1.38 | Blue Fire | MIT | https://pub.dev/packages/flame | 판(게임 루프, 카메라, 그리기) |
 | material_ui 1.14 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/material_ui | 은신처 화면 위젯 |
 | shared_preferences 2.5 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/shared_preferences | 저장 |
+| flame_audio 2.12 | Blue Fire | MIT | https://pub.dev/packages/flame_audio | 효과음 재생 |
+| audioplayers 6.8 | Blue Fire | MIT | https://pub.dev/packages/audioplayers | 효과음 재생(flame_audio 가 씀) |
+| 효과음 11개(assets/audio/) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_sounds.py` 로 생성 | 판 효과음 |
 
 - 출시 빌드의 크레딧 화면에 Flutter의 `showLicensePage` 를 연결하면 위 패키지 라이선스 문구가 자동으로 모여 보인다. 3주 차 크레딧 화면에 넣는다.
 - 지금 그림은 모두 코드로 그린 도형이다.
+- 효과음은 외부 소리 파일 없이 `tools/make_sounds.py`(numpy)가 사인파·잡음으로 만든다. 바꾸려면 스크립트를 고쳐 다시 실행한다.
 - 옛 Godot 판(opwood706/animal-party-over-ai-project)은 Godot Engine(MIT)을 썼지만 이 앱에는 들어가지 않는다.
 
 ## 3주 차에 넣을 예정

@@ -71,9 +71,25 @@ class HideoutPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        Text(
-          '탐험 ${p.raidsPlayed}번, 탈출 성공 ${p.raidsSurvived}번',
-          style: _dim,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '탐험 ${p.raidsPlayed}번, 탈출 성공 ${p.raidsSurvived}번',
+                style: _dim,
+              ),
+            ),
+            TextButton(
+              onPressed: controller.toggleSound,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white70,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(p.soundOn ? '소리 켬' : '소리 끔'),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(controller.resultText, style: _white),

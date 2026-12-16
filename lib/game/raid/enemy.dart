@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../models/game_data.dart';
+import '../services/sound_service.dart';
 import 'bullet.dart';
 import 'collision.dart';
 import 'draw_utils.dart';
@@ -180,6 +181,7 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     }
     if (canSee && _attackCd <= 0) {
       _attackCd = data.attackInterval;
+      GameSounds.play(GameSounds.enemyShoot, volume: 0.35);
       game.world.add(
         Bullet(
           pos: position + dir * (radius + 8),
@@ -223,10 +225,12 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     if (dead) return;
     hp -= amount;
     _hitFlash = 0.1;
+    if (amount > 0) GameSounds.play(GameSounds.hit, volume: 0.45);
     _alertTime = 4;
     if (game.player.alive) _lastSeen = game.player.position.clone();
     if (hp <= 0) {
       dead = true;
+      GameSounds.play(GameSounds.enemyDown, volume: 0.6);
       game.onEnemyKilled(this);
       removeFromParent();
     }
