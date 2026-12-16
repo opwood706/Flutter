@@ -9,6 +9,7 @@ import 'package:hello_world/game/raid/collision.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
+import 'package:hello_world/game/services/save_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,6 +88,48 @@ void main() {
     expect(p.raidsPlayed, 4);
     expect(p.maxHp, 120);
     expect(p.bagSlots, 12);
+  });
+
+  testWidgets('판 도중 앱이 꺼지면 다시 켰을 때 실패한 판으로 마무리한다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // 상자 옆에서 물건을 줍는다.
+    final game = _raidGame(tester);
+    final crate = game.crates.firstWhere(
+        (c) => c.items.any((id) => GameData.items.containsKey(id)));
+    game.player.position.setFrom(crate.position);
+    await tester.pump(const Duration(milliseconds: 16));
+    game.interact();
+    final lost = game.player.bag.length;
+    expect(lost, greaterThan(0));
+    await tester.pump();
+
+    // 판을 끝내지 않고 앱을 없앤 뒤 새로 켠다.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('탐험 도중 앱이 꺼짐. 가방 속 물건 $lost개를 잃었어요.'),
+        findsOneWidget);
+    var saved = await SaveService().load();
+    expect(saved.raidsPlayed, 1);
+    expect(saved.raidsSurvived, 0);
+    expect(saved.stash, isEmpty);
+    expect(saved.activeRaidItems, isNull);
+
+    // 은신처에서 다시 켜면 판 수가 또 늘지 않는다.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    saved = await SaveService().load();
+    expect(saved.raidsPlayed, 1);
+    expect(find.textContaining('앱이 꺼짐'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   test('업그레이드 비용과 최대 단계', () {

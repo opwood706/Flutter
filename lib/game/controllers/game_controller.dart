@@ -25,6 +25,19 @@ class GameController extends ChangeNotifier {
 
   Future<void> initialize() async {
     _progress = await _service.load();
+    final lost = _progress.activeRaidItems;
+    if (lost != null) {
+      // 지난번 판 도중에 앱이 꺼졌다. 탐험 포기처럼 실패한 판으로 마무리한다.
+      finishRaid(RaidResult(
+        survived: false,
+        reason: '탐험 도중 앱이 꺼짐',
+        items: const [],
+        kills: 0,
+        seconds: 0,
+        lost: lost,
+      ));
+      return;
+    }
     _screen = GameScreen.hideout;
     notifyListeners();
   }
@@ -73,11 +86,20 @@ class GameController extends ChangeNotifier {
   void startRaid() {
     _message = '';
     _screen = GameScreen.raid;
-    notifyListeners();
+    _progress.activeRaidItems = 0;
+    _saveAndNotify();
+  }
+
+  /// 판 도중 가방 물건 수가 바뀌면 부른다. 앱이 꺼져도 몇 개를 잃었는지 알 수 있게 적어 둔다.
+  void updateRaidItems(int count) {
+    if (_progress.activeRaidItems == null) return;
+    _progress.activeRaidItems = count;
+    _service.save(_progress);
   }
 
   /// 판이 끝나면 부른다. 결과를 반영하고 은신처로 돌아간다.
   void finishRaid(RaidResult result) {
+    _progress.activeRaidItems = null;
     _progress.raidsPlayed += 1;
     if (result.survived) {
       _progress.raidsSurvived += 1;

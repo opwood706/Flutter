@@ -28,6 +28,7 @@ class _RaidPageState extends State<RaidPage> {
       maxHp: p.maxHp,
       bagSlots: p.bagSlots,
       firstRaid: p.raidsPlayed == 0,
+      onBagChanged: widget.controller.updateRaidItems,
       // 게임 루프 도중에 화면을 바꾸지 않도록 한 박자 뒤에 넘긴다.
       onFinished: (result) =>
           Future.microtask(() => widget.controller.finishRaid(result)),

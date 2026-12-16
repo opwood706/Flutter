@@ -9,6 +9,7 @@ class GameProgress {
     this.equippedWeapon = GameData.defaultWeapon,
     this.raidsPlayed = 0,
     this.raidsSurvived = 0,
+    this.activeRaidItems,
   })  : stash = stash ?? {},
         upgrades = upgrades ?? {for (final k in GameData.upgradeKeys) k: 0};
 
@@ -24,6 +25,10 @@ class GameProgress {
   String equippedWeapon;
   int raidsPlayed;
   int raidsSurvived;
+
+  /// 끝나지 않은 판의 가방 물건 개수. 판 중이 아니면 null.
+  /// 저장을 읽었을 때 값이 있으면 판 도중에 앱이 꺼진 것이다.
+  int? activeRaidItems;
 
   int upgradeLevel(String key) => upgrades[key] ?? 0;
 
@@ -61,6 +66,7 @@ class GameProgress {
         'equipped_weapon': equippedWeapon,
         'raids_played': raidsPlayed,
         'raids_survived': raidsSurvived,
+        if (activeRaidItems != null) 'active_raid_items': activeRaidItems,
       };
 
   /// 저장 파일을 읽는다. 이상한 값은 버리고 기본값으로 채운다.
@@ -89,6 +95,10 @@ class GameProgress {
         p.isWeaponUnlocked(weapon) ? weapon : GameData.defaultWeapon;
     p.raidsPlayed = asInt(data['raids_played']).clamp(0, 1 << 30);
     p.raidsSurvived = asInt(data['raids_survived']).clamp(0, 1 << 30);
+    final activeItems = data['active_raid_items'];
+    if (activeItems is num) {
+      p.activeRaidItems = asInt(activeItems).clamp(0, 1 << 30);
+    }
     return p;
   }
 }

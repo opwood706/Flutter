@@ -24,6 +24,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
     required this.bagSlots,
     required this.firstRaid,
     required this.onFinished,
+    this.onBagChanged,
   });
 
   final String weaponId;
@@ -31,6 +32,9 @@ class RaidGame extends FlameGame with KeyboardEvents {
   final int bagSlots;
   final bool firstRaid;
   final void Function(RaidResult result) onFinished;
+
+  /// 물건을 주워 가방이 바뀌면 물건 개수를 알린다.
+  final void Function(int count)? onBagChanged;
 
   late final Player player;
   final RaidHud hud = RaidHud();
@@ -267,6 +271,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
     if (ended || crate == null) return;
     final taken = crate.takeItems(player);
     if (taken > 0) {
+      onBagChanged?.call(player.bag.length);
       hud.showMessage('$taken개를 주웠어요', 1.5);
     } else if (player.isBagFull) {
       hud.showMessage('가방이 가득 찼어요', 1.5);
