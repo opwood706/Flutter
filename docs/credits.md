@@ -11,6 +11,7 @@
 | flame_audio 2.12 | Blue Fire | MIT | https://pub.dev/packages/flame_audio | 효과음 재생 |
 | audioplayers 6.8 | Blue Fire | MIT | https://pub.dev/packages/audioplayers | 효과음 재생(flame_audio 가 씀) |
 | 효과음 11개(assets/audio/) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_sounds.py` 로 생성 | 판 효과음 |
+| 앱 아이콘(너구리 얼굴) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_icon.py` 로 생성 | 런처·웹·스토어 아이콘 |
 
 - 출시 빌드의 크레딧 화면에 Flutter의 `showLicensePage` 를 연결하면 위 패키지 라이선스 문구가 자동으로 모여 보인다. 3주 차 크레딧 화면에 넣는다.
 - 지금 그림은 모두 코드로 그린 도형이다.
