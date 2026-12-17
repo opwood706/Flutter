@@ -303,6 +303,26 @@ void main() {
     expect(GameSounds.enabled, isTrue);
   });
 
+  testWidgets('은신처 만든 이 버튼으로 크레딧과 라이선스 화면이 열린다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('만든 이'));
+    await tester.pumpAndSettle();
+    expect(find.text('직접 만든 것'), findsOneWidget);
+    expect(find.text('효과음 11개'), findsOneWidget);
+    await tester.tap(find.text('오픈소스 라이선스 전문 보기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+    // 뒤로 두 번 가면 은신처로 돌아온다.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);

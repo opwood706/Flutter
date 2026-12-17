@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controllers/game_controller.dart';
 import '../models/game_data.dart';
+import 'credits_page.dart';
 
 /// 은신처: 보관함, 팔기, 시설 업그레이드, 무기 장착, 탐험 출발.
 /// 가로 휴대폰(세로 약 380)에 맞춰 두 칸으로 나눈다.
@@ -88,6 +89,18 @@ class HideoutPage extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(p.soundOn ? '소리 켬' : '소리 끔'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CreditsPage()),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white70,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('만든 이'),
             ),
           ],
         ),
