@@ -11,6 +11,7 @@ import 'package:hello_world/game/raid/collision.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
+import 'package:hello_world/game/raid/tutorial.dart';
 import 'package:hello_world/game/services/save_service.dart';
 import 'package:hello_world/game/services/sound_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -320,6 +321,50 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('첫 판 안내는 해 보면 다음 줄로, 안 해도 시간이 지나면 넘어간다', () {
+    final t = RaidTutorial()..start();
+    expect(t.text, RaidTutorial.steps[0]);
+    void tick({double moved = 0, bool aiming = false, int bag = 0}) =>
+        t.update(0.1, moved: moved, aiming: aiming, bagCount: bag);
+    tick(moved: 50);
+    expect(t.step, 0);
+    tick(moved: 130);
+    expect(t.step, 1); // 움직였다
+    for (var i = 0; i < 5; i++) {
+      tick(moved: 130, aiming: true);
+    }
+    expect(t.step, 2); // 0.5초 조준했다
+    // 줍지 않아도 20초가 지나면 넘어간다.
+    for (var i = 0; i < 201; i++) {
+      tick(moved: 130);
+    }
+    expect(t.step, 3);
+    for (var i = 0; i < 61; i++) {
+      tick(moved: 130);
+    }
+    expect(t.active, isFalse);
+    expect(t.text, isNull);
+  });
+
+  testWidgets('첫 판에만 단계별 안내가 나온다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    expect(game.tutorial.text, RaidTutorial.steps[0]);
+    game.player.position.setValues(400, 1100); // 250 움직인 것으로
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.tutorial.step, 1);
     expect(tester.takeException(), isNull);
   });
 

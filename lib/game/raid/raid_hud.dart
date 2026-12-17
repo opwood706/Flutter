@@ -12,9 +12,6 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
   RaidHud() : super(priority: 1000);
 
   static const virtualHeight = 720.0;
-  static const tutorialText =
-      '왼쪽 화면을 끌면 움직여요\n오른쪽 화면을 끌면 그쪽으로 쏴요\n상자 옆에서 줍기, 초록 원에 3초 서 있으면 탈출!';
-  static const tutorialSeconds = 9.0;
 
   final moveStick = TouchStick();
   final aimStick = TouchStick();
@@ -30,7 +27,6 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
 
   String _message = '';
   double _messageLeft = 0;
-  double _tutorialLeft = 0;
 
   List<TouchButton> get _buttons =>
       [dodgeButton, reloadButton, interactButton, healButton];
@@ -117,8 +113,6 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     _messageLeft = seconds;
   }
 
-  void showTutorial() => _tutorialLeft = tutorialSeconds;
-
   void setInteractVisible(bool value) {
     if (interactButton.visible == value) return;
     interactButton.visible = value;
@@ -128,7 +122,6 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
   @override
   void update(double dt) {
     if (_messageLeft > 0) _messageLeft -= dt;
-    if (_tutorialLeft > 0) _tutorialLeft -= dt;
     final heals = game.player.heals;
     healButton.label = '주스 $heals';
     healButton.opacity = heals > 0 ? 1 : 0.45;
@@ -178,13 +171,21 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
       drawText(canvas, '탈출 중… ${left.toStringAsFixed(1)}초',
           Vector2(s.x / 2, s.y * 0.32 + 20), 30, const Color(0xFF99FFB3));
     }
-    if (_tutorialLeft > 0) {
-      final color = Color.fromRGBO(255, 255, 255, min(_tutorialLeft, 1));
-      final lines = tutorialText.split('\n');
-      for (var i = 0; i < lines.length; i++) {
-        drawText(canvas, lines[i], Vector2(s.x / 2, s.y * 0.42 + 20 + i * 34),
-            24, color);
-      }
+    final tip = game.tutorial.text;
+    if (tip != null) {
+      // 줄이 바뀌면 0.3초 동안 서서히 나타난다.
+      final a = min(game.tutorial.stepTime / 0.3, 1.0);
+      final box = Rect.fromCenter(
+        center: Offset(s.x / 2, s.y * 0.42 + 32),
+        width: tip.length * 24.0 + 60,
+        height: 56,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(28)),
+        Paint()..color = Color.fromRGBO(0, 0, 0, 0.45 * a),
+      );
+      drawText(canvas, tip, Vector2(s.x / 2, s.y * 0.42 + 32), 26,
+          Color.fromRGBO(255, 255, 255, a));
     }
     canvas.restore();
   }

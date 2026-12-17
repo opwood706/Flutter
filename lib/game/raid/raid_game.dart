@@ -16,6 +16,7 @@ import 'map_data.dart';
 import 'map_layer.dart';
 import 'player.dart';
 import 'raid_hud.dart';
+import 'tutorial.dart';
 
 /// 한 판(레이드). 맵을 만들고 시간·줍기·탈출·쓰러짐을 판정한다.
 class RaidGame extends FlameGame with KeyboardEvents {
@@ -40,6 +41,9 @@ class RaidGame extends FlameGame with KeyboardEvents {
   late final Player player;
   final RaidHud hud = RaidHud();
   final List<Enemy> enemies = [];
+
+  /// 첫 판 안내(첫 판이 아니면 꺼져 있다).
+  final tutorial = RaidTutorial();
   final List<LootCrate> crates = [];
   final List<ExtractionZone> zones = [];
   final Random _rng = Random();
@@ -87,8 +91,11 @@ class RaidGame extends FlameGame with KeyboardEvents {
       world.add(e);
     }
     await camera.viewport.add(hud);
-    hud.showMessage('물건을 모아 오른쪽 끝 초록 원으로 탈출하세요!', 4);
-    if (firstRaid) hud.showTutorial();
+    if (firstRaid) {
+      tutorial.start();
+    } else {
+      hud.showMessage('물건을 모아 오른쪽 끝 초록 원으로 탈출하세요!', 4);
+    }
     _camPos.setFrom(player.position);
     _applyCamera();
   }
@@ -148,6 +155,12 @@ class RaidGame extends FlameGame with KeyboardEvents {
   }
 
   void _raidUpdate(double dt) {
+    tutorial.update(
+      dt,
+      moved: player.position.distanceTo(MapData.playerStart),
+      aiming: player.aimInput.length2 > 0.25,
+      bagCount: player.bag.length,
+    );
     timeLeft -= dt;
     if (timeLeft <= 0) {
       timeLeft = 0;
