@@ -74,7 +74,18 @@ mkdir C:\keys
 
 - 묻는 비밀번호는 비밀번호 관리자에 저장한다.
 - 키 파일은 USB나 개인 클라우드에 따로 백업한다. 잃어버리면 업로드 키 재설정 요청을 해야 한다.
-- 키 파일과 비밀번호는 게임 폴더, 깃 저장소, 대화창에 올리지 않는다. 빌드 설정은 2주 차에 `android/key.properties`(깃에 올리지 않는 파일)로 연결한다.
+- 키 파일과 비밀번호는 게임 폴더, 깃 저장소, 대화창에 올리지 않는다.
+
+키를 만든 뒤 빌드에 연결한다. `android\key.properties.example` 을 `android\key.properties` 로 복사하고 메모장으로 열어 비밀번호 두 줄을 채운다. 경로는 `/` 로 쓴다.
+
+```powershell
+copy android\key.properties.example android\key.properties
+notepad android\key.properties
+git status
+```
+
+- `git status` 에 `key.properties` 가 보이지 않아야 한다(깃이 무시하는 파일).
+- `android\app\build.gradle.kts` 는 이 파일이 있으면 업로드 키로, 없으면 디버그 키로 서명한다. 디버그 키로 만든 AAB는 구글 플레이에 올릴 수 없다.
 
 ## 6. 안드로이드 출시 빌드 (2주 차)
 
@@ -82,4 +93,10 @@ mkdir C:\keys
 flutter build appbundle
 ```
 
-결과 파일은 `build\app\outputs\bundle\release\app-release.aab`. 업로드 전에 패키지 이름(applicationId)과 서명 설정을 먼저 바꾼다(`docs/play-store-checklist.md`).
+결과 파일은 `build\app\outputs\bundle\release\app-release.aab`. 업로드 전에 패키지 이름(applicationId)을 먼저 바꾸고(`docs/play-store-checklist.md`), 5단계의 `key.properties` 가 있는지 확인한다.
+
+업로드 키로 서명됐는지 확인(인증서 주인 이름이 키를 만들 때 넣은 이름이면 된다):
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -printcert -jarfile build\app\outputs\bundle\release\app-release.aab
+```
