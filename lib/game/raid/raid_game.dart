@@ -158,7 +158,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
     tutorial.update(
       dt,
       moved: player.position.distanceTo(MapData.playerStart),
-      aiming: player.aimInput.length2 > 0.25,
+      aiming: player.aimInput.length > GameData.aimDeadzone,
       bagCount: player.bag.length,
     );
     timeLeft -= dt;

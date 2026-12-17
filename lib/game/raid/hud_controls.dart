@@ -3,15 +3,20 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import '../models/game_data.dart';
 import 'draw_utils.dart';
 
 /// 떠 있는 가상 스틱. region 안에서 시작한 손가락 하나만 따라간다(멀티터치).
 /// 좌표는 모두 HUD 가상 화면 좌표(세로 720 기준)다.
 class TouchStick {
+  TouchStick({this.deadzone = 0});
+
+  /// 반지름 대비 이 비율 안쪽은 0으로 본다. 그 바깥은 0~1로 다시 늘린다.
+  final double deadzone;
   Rect region = Rect.zero;
   List<Rect> exclude = [];
   Vector2 restPos = Vector2.zero();
-  final double radius = 90;
+  final double radius = GameData.stickRadius;
   int finger = -1;
   final Vector2 basePos = Vector2.zero();
   final Vector2 knob = Vector2.zero();
@@ -33,7 +38,12 @@ class TouchStick {
     final offset = p - basePos;
     if (offset.length > radius) offset.scaleTo(radius);
     knob.setFrom(offset);
-    value.setFrom(offset / radius);
+    final t = offset.length / radius;
+    if (t <= deadzone) {
+      value.setZero();
+    } else {
+      value.setFrom(offset.normalized() * ((t - deadzone) / (1 - deadzone)));
+    }
   }
 
   void release(int pointer) {
@@ -63,7 +73,7 @@ class TouchButton {
   String label;
   final void Function() onPressed;
   Vector2 center = Vector2.zero();
-  final double radius = 46;
+  final double radius = GameData.buttonRadius;
   int finger = -1;
   bool visible = true;
   double opacity = 1;

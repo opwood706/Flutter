@@ -225,6 +225,21 @@ class GameData {
   static const extractSeconds = 3.0;
   static const enemyDropChance = 0.6;
 
+  /// 터치 조작. 갤럭시 S21 의견이 오면 이 숫자만 고친다.
+  /// 크기는 HUD 가상 화면(세로 720) 기준이다.
+  static const stickRadius = 90.0;
+  static const buttonRadius = 46.0;
+
+  /// 이동 스틱을 이만큼(반지름 대비) 밀기 전에는 움직이지 않는다. 살짝 닿아 미끄러지는 것을 막는다.
+  static const moveDeadzone = 0.12;
+
+  /// 조준 스틱을 이만큼 밀어야 그쪽을 보고 쏜다.
+  static const aimDeadzone = 0.35;
+
+  /// 스틱을 잡을 수 있는 영역: 화면 위에서 이 비율 아래부터, 양쪽 가장자리에서 이 비율 폭까지.
+  static const stickRegionTop = 0.3;
+  static const stickRegionWidth = 0.45;
+
   static String itemName(String id) {
     if (id == healId) return healName;
     return items[id]?.name ?? id;

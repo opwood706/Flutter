@@ -30,7 +30,6 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
   static const dodgeSpeed = 650.0;
   static const dodgeTime = 0.18;
   static const dodgeCooldown = 0.8;
-  static const aimDeadzone = 0.35;
 
   final double radius = 16;
   final String weaponId;
@@ -97,7 +96,7 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     final p = position.y.toInt();
     if (priority != p) priority = p;
 
-    if (aimInput.length > aimDeadzone) {
+    if (aimInput.length > GameData.aimDeadzone) {
       facing.setFrom(aimInput.normalized());
       _tryFire();
     } else if (dir.length > 0.1) {

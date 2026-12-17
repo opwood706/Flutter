@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import '../models/game_data.dart';
 import 'draw_utils.dart';
 import 'hud_controls.dart';
 import 'raid_game.dart';
@@ -13,7 +14,7 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
 
   static const virtualHeight = 720.0;
 
-  final moveStick = TouchStick();
+  final moveStick = TouchStick(deadzone: GameData.moveDeadzone);
   final aimStick = TouchStick();
   late final TouchButton dodgeButton;
   late final TouchButton reloadButton;
@@ -54,10 +55,13 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     reloadButton.center = Vector2(s.x - 100, s.y - 220);
     interactButton.center = Vector2(s.x - 100, s.y - 340);
     healButton.center = Vector2(s.x - 220, s.y - 300);
-    moveStick.region = Rect.fromLTWH(0, s.y * 0.3, s.x * 0.45, s.y * 0.7);
+    const top = GameData.stickRegionTop;
+    const width = GameData.stickRegionWidth;
+    moveStick.region =
+        Rect.fromLTWH(0, s.y * top, s.x * width, s.y * (1 - top));
     moveStick.restPos = Vector2(170, s.y - 170);
-    aimStick.region =
-        Rect.fromLTWH(s.x * 0.55, s.y * 0.3, s.x * 0.45, s.y * 0.7);
+    aimStick.region = Rect.fromLTWH(
+        s.x * (1 - width), s.y * top, s.x * width, s.y * (1 - top));
     aimStick.restPos = Vector2(s.x - 300, s.y - 170);
     aimStick.exclude = [for (final b in _buttons) b.rect];
   }

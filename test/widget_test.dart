@@ -8,6 +8,7 @@ import 'package:hello_world/game/models/game_data.dart';
 import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
+import 'package:hello_world/game/raid/hud_controls.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
@@ -366,6 +367,21 @@ void main() {
     }
     expect(game.tutorial.step, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  test('이동 스틱은 살짝 닿은 정도로는 움직이지 않고 끝까지 밀면 1이 된다', () {
+    final stick = TouchStick(deadzone: GameData.moveDeadzone)
+      ..region = const Rect.fromLTWH(0, 0, 500, 500);
+    final r = GameData.stickRadius;
+    expect(stick.tryGrab(1, Vector2(200, 200)), isTrue);
+    stick.move(1, Vector2(200 + r * GameData.moveDeadzone * 0.5, 200));
+    expect(stick.value.length, 0);
+    stick.move(1, Vector2(200 + r * 2, 200)); // 반지름보다 멀리
+    expect(stick.value.x, closeTo(1, 1e-6));
+    stick.move(1, Vector2(200, 200 - r * 0.56)); // 죽은 구역 바깥 절반
+    expect(stick.value.y, closeTo(-0.5, 1e-6));
+    stick.release(1);
+    expect(stick.value.isZero(), isTrue);
   });
 
   test('효과음 파일이 모두 있다', () {
