@@ -384,6 +384,32 @@ void main() {
     expect(stick.value.isZero(), isTrue);
   });
 
+  testWidgets('너구리는 걸을 때만 통통 뛰고 멈추면 가라앉는다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    expect(game.player.walkAmount, 0);
+    expect(game.player.walkHop, 0);
+    game.hud.moveStick.value.setValues(1, 0);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.player.walkAmount, greaterThan(0.9));
+    game.hud.moveStick.value.setZero();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.player.walkAmount, 0);
+    expect(game.player.walkHop, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);

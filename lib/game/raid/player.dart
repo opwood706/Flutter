@@ -59,6 +59,19 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
   double _healFlash = 0;
   final Random _rng = Random();
 
+  /// 걷기 애니메이션. 걸을 때 통통 뛰고, 꼬리는 늘 살랑이다가 걸으면 빨리 흔든다.
+  static const walkHopHeight = 3.0;
+  static const walkStepsPerSecond = 2.0;
+  double _walkPhase = 0;
+  double _walkAmount = 0;
+  double _tailTime = 0;
+
+  /// 0(서 있음)~1(걷는 중). 멈추면 0.1초쯤에 걸쳐 0으로 돌아간다.
+  double get walkAmount => _walkAmount;
+
+  /// 몸이 위로 뜬 정도(픽셀, 위가 음수).
+  double get walkHop => -sin(_walkPhase).abs() * walkHopHeight * _walkAmount;
+
   bool get isReloading => _reloadLeft > 0;
   bool get isBagFull => bag.length >= bagSlots;
   bool get isDodging => _dodgeLeft > 0;
@@ -93,6 +106,7 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
       if (!e.dead) Collision.pushApart(position, radius, e.position, e.radius);
     }
     Collision.pushOutOfWalls(position, radius);
+    _animateWalk(dt, _dodgeLeft > 0 ? 0 : dir.length);
     final p = position.y.toInt();
     if (priority != p) priority = p;
 
@@ -102,6 +116,15 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     } else if (dir.length > 0.1) {
       facing.setFrom(dir.normalized());
     }
+  }
+
+  void _animateWalk(double dt, double moveAmount) {
+    final target = moveAmount > 0.1 ? 1.0 : 0.0;
+    _walkAmount += (target - _walkAmount) * min(dt * 12, 1);
+    if (_walkAmount < 0.01) _walkAmount = 0;
+    _walkPhase =
+        (_walkPhase + dt * pi * walkStepsPerSecond * 2 * moveAmount) % (2 * pi);
+    _tailTime += dt * (3 + 9 * _walkAmount);
   }
 
   void _tryFire() {
@@ -190,6 +213,9 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
       body = const Color(0x99CCCCF2);
     }
     drawShadow(canvas, radius);
+    canvas.save();
+    if (alive) canvas.translate(0, walkHop);
+    _drawTail(canvas, body);
     final ear = fill(darken(body, 0.25));
     canvas.drawCircle(const Offset(-10, -14), 6, ear);
     canvas.drawCircle(const Offset(10, -14), 6, ear);
@@ -207,6 +233,21 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
         Offset(facing.x * 30, facing.y * 30),
         stroke(const Color(0xFF734D26), 5)..strokeCap = StrokeCap.round,
       );
+    }
+    canvas.restore();
+  }
+
+  /// 너구리 꼬리: 바라보는 반대쪽으로 줄무늬 원 3개.
+  void _drawTail(Canvas canvas, Color body) {
+    final wag = alive ? sin(_tailTime) * 0.4 : 0.0;
+    final base = atan2(-facing.y, -facing.x) + wag;
+    final dx = cos(base), dy = sin(base);
+    final dark = fill(darken(body, 0.45));
+    final light = fill(body);
+    for (var i = 2; i >= 0; i--) {
+      final d = radius * 0.8 + i * 7.0;
+      canvas.drawCircle(
+          Offset(dx * d, dy * d + 4), 6.5 - i * 0.8, i.isEven ? dark : light);
     }
   }
 }
