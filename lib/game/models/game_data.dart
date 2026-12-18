@@ -215,9 +215,9 @@ class GameData {
 
   static const upgradeKeys = ['bag', 'bed', 'workbench'];
   static const upgrades = <String, UpgradeDef>{
-    'bag': UpgradeDef('가방 공방', '가방 칸', [6, 8, 10, 12], [60, 150, 300]),
-    'bed': UpgradeDef('침낭', '최대 체력', [100, 120, 140, 160], [50, 120, 250]),
-    'workbench': UpgradeDef('작업대', '무기 해금 단계', [0, 1, 2, 3], [80, 200, 400]),
+    'bag': UpgradeDef('가방 공방', '가방 칸', [6, 8, 10, 12], [60, 200, 450]),
+    'bed': UpgradeDef('침낭', '최대 체력', [100, 120, 140, 160], [50, 160, 380]),
+    'workbench': UpgradeDef('작업대', '무기 해금 단계', [0, 1, 2, 3], [80, 260, 600]),
   };
 
   /// 판 설정
