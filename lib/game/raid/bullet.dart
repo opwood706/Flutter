@@ -45,7 +45,7 @@ class Bullet extends PositionComponent with HasGameReference<RaidGame> {
           e.position,
           e.radius + radius,
         )) {
-          e.takeDamage(damage);
+          e.takeDamage(damage, from: velocity);
           removeFromParent();
           return;
         }

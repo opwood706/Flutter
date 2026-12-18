@@ -9,6 +9,7 @@ import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
 import 'package:hello_world/game/raid/hud_controls.dart';
+import 'package:hello_world/game/raid/loot_crate.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
@@ -407,6 +408,42 @@ void main() {
     }
     expect(game.player.walkAmount, 0);
     expect(game.player.walkHop, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('상자에서 물건을 꺼내면 뚜껑이 튀어 올랐다 닫힌다', () {
+    final crate = LootCrate(
+        pos: Vector2.zero(), items: ['x'], rich: false, isDrop: false);
+    expect(crate.lidLift, 0);
+    crate.popLid();
+    crate.update(LootCrate.lidPopSeconds / 2);
+    expect(crate.lidLift, closeTo(LootCrate.lidPopHeight, 1e-6));
+    crate.update(LootCrate.lidPopSeconds);
+    expect(crate.lidLift, 0);
+    final drop =
+        LootCrate(pos: Vector2.zero(), items: ['x'], rich: false, isDrop: true);
+    drop.popLid();
+    drop.update(0.1);
+    expect(drop.lidLift, 0); // 꾸러미는 뚜껑이 없다
+  });
+
+  testWidgets('적은 총알에 맞으면 날아온 쪽으로 밀렸다가 멈춘다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final enemy = _raidGame(tester).enemies.firstWhere((e) => !e.dead);
+    enemy.takeDamage(0, from: Vector2(3, 0));
+    expect(enemy.knockback.x, closeTo(GameData.enemyKnockback, 1e-6));
+    expect(enemy.knockback.y, 0);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(enemy.knockback.isZero(), isTrue);
     expect(tester.takeException(), isNull);
   });
 

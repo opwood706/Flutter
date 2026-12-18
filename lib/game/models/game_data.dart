@@ -225,6 +225,9 @@ class GameData {
   static const extractSeconds = 3.0;
   static const enemyDropChance = 0.6;
 
+  /// 적이 총알에 맞으면 이 속도(픽셀/초)로 뒤로 밀렸다가 금방 멈춘다.
+  static const enemyKnockback = 240.0;
+
   /// 터치 조작. 갤럭시 S21 의견이 오면 이 숫자만 고친다.
   /// 크기는 HUD 가상 화면(세로 720) 기준이다.
   static const stickRadius = 90.0;

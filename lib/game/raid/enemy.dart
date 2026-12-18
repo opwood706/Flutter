@@ -33,6 +33,9 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
   final Vector2 _wanderTo;
   final Vector2 facing = Vector2(-1, 0);
   final Vector2 _velocity = Vector2.zero();
+
+  /// 맞고 뒤로 밀리는 속도. 매 프레임 빠르게 줄어든다.
+  final Vector2 knockback = Vector2.zero();
   final Random _rng = Random();
   double _wanderWait = 0;
   double _wanderTime = 0;
@@ -94,6 +97,11 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     if (_velocity.length > 1) facing.setFrom(_velocity.normalized());
 
     position.addScaled(_velocity, dt);
+    if (!knockback.isZero()) {
+      position.addScaled(knockback, dt);
+      knockback.scale(max(0, 1 - dt * 12));
+      if (knockback.length2 < 4) knockback.setZero();
+    }
     if (target.alive) {
       Collision.pushApart(position, radius, target.position, target.radius);
     }
@@ -221,10 +229,14 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     }
   }
 
-  void takeDamage(int amount) {
+  /// from: 맞힌 총알이 날아온 방향. 주면 그쪽으로 조금 밀린다.
+  void takeDamage(int amount, {Vector2? from}) {
     if (dead) return;
     hp -= amount;
     _hitFlash = 0.1;
+    if (from != null && !from.isZero()) {
+      knockback.setFrom(from.normalized() * GameData.enemyKnockback);
+    }
     if (amount > 0) GameSounds.play(GameSounds.hit, volume: 0.45);
     _alertTime = 4;
     if (game.player.alive) _lastSeen = game.player.position.clone();
