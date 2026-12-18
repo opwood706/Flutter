@@ -70,7 +70,43 @@ int simulateRaid(int bagSlots, Random rng) {
   return (first, runs, earned / runs);
 }
 
+/// 한 발에 실제로 들어가는 피해. 퍼지는 산탄은 가까이서도 80%만 맞는다고 본다.
+double hitDamage(WeaponDef w) =>
+    w.damage * w.pellets * (w.spreadDeg > 10 ? 0.8 : 1.0);
+
+/// 체력 hp인 적을 쓰러뜨리는 데 걸리는 시간(첫 발은 0초, 재장전 포함).
+double timeToKill(WeaponDef w, int hp) {
+  final n = (hp / hitDamage(w)).ceil();
+  return (n - 1) * w.fireInterval + ((n - 1) ~/ w.mag) * w.reload;
+}
+
+/// 계속 쏠 때 초당 피해(재장전 포함).
+double sustainedDps(WeaponDef w) =>
+    w.mag * hitDamage(w) / (w.mag * w.fireInterval + w.reload);
+
 void main() {
+  test('밸런스: 작업대로 여는 무기는 기본 권총보다 약하지 않다', () {
+    final pistol = GameData.weapons[GameData.defaultWeapon]!;
+    final hound = GameData.enemies['hound']!.hp;
+    final lines = <String>[];
+    for (final e in GameData.weapons.entries) {
+      final w = e.value;
+      lines.add('${w.name}: 초당 ${sustainedDps(w).toStringAsFixed(1)}, '
+          '들쥐 ${timeToKill(w, GameData.enemies['rat']!.hp).toStringAsFixed(2)}초, '
+          '경비대장 ${timeToKill(w, hound).toStringAsFixed(2)}초');
+      if (w.unlockWorkbench == 0) continue;
+      expect(timeToKill(w, hound), lessThanOrEqualTo(timeToKill(pistol, hound)),
+          reason: '${w.name}이 경비대장을 권총보다 늦게 잡는다');
+      expect(sustainedDps(w), greaterThanOrEqualTo(sustainedDps(pistol)),
+          reason: '${w.name}의 초당 피해가 권총보다 낮다');
+    }
+    // ignore: avoid_print
+    print(lines.join('\n'));
+    // 기본 권총으로도 들쥐는 3발 안에 잡는다.
+    expect((GameData.enemies['rat']!.hp / hitDamage(pistol)).ceil(),
+        lessThanOrEqualTo(3));
+  });
+
   test('밸런스: 첫 업그레이드는 1~2판, 모두 올리기는 10~16판', () {
     final rng = Random(7);
     const trials = 2000;

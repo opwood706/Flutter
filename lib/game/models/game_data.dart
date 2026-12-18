@@ -159,8 +159,8 @@ class GameData {
     ),
     'needle_rifle': WeaponDef(
       name: '가시 저격총',
-      damage: 45,
-      fireInterval: 1.1,
+      damage: 50,
+      fireInterval: 1.0,
       bulletSpeed: 1300,
       spreadDeg: 0.5,
       pellets: 1,
