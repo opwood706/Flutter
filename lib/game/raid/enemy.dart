@@ -248,18 +248,16 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     }
   }
 
+  Color get bodyColor => switch (kind) {
+        'magpie' => const Color(0xFF262633),
+        'hound' => const Color(0xFFBF9966),
+        _ => const Color(0xFF8C6B52),
+      };
+
   @override
   void render(Canvas canvas) {
     final r = radius;
-    Color body;
-    switch (kind) {
-      case 'magpie':
-        body = const Color(0xFF262633);
-      case 'hound':
-        body = const Color(0xFFBF9966);
-      default:
-        body = const Color(0xFF8C6B52);
-    }
+    var body = bodyColor;
     if (_hitFlash > 0) body = const Color(0xFFFFFFFF);
     drawShadow(canvas, r);
     final f = Offset(facing.x, facing.y);

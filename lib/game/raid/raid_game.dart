@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 import '../models/game_data.dart';
 import '../models/raid_result.dart';
 import '../services/sound_service.dart';
+import 'effects.dart';
 import 'enemy.dart';
 import 'extraction_zone.dart';
 import 'loot_crate.dart';
@@ -285,8 +286,10 @@ class RaidGame extends FlameGame with KeyboardEvents {
   void interact() {
     final crate = _nearCrate;
     if (ended || crate == null) return;
+    final before = List.of(crate.items);
     final taken = crate.takeItems(player);
     if (taken > 0) {
+      _showPicked(crate.position, before, crate.items);
       GameSounds.play(GameSounds.pickup, volume: 0.6);
       onBagChanged?.call(player.bag.length);
       hud.showMessage('$taken개를 주웠어요', 1.5);
@@ -312,9 +315,30 @@ class RaidGame extends FlameGame with KeyboardEvents {
     }
   }
 
+  /// 상자에서 빠진 물건 이름을 하나씩 조금씩 늦게 띄운다.
+  void _showPicked(Vector2 at, List<String> before, List<String> after) {
+    final left = List.of(after);
+    var i = 0;
+    for (final id in before) {
+      if (left.remove(id)) continue;
+      world.add(FloatText(
+        pos: at + Vector2(0, -24),
+        text: GameData.itemName(id),
+        color: FloatText.colorFor(id),
+        delay: i * 0.18,
+      ));
+      i++;
+    }
+  }
+
   void onEnemyKilled(Enemy enemy) {
     player.kills += 1;
     enemies.remove(enemy);
+    world.add(Poof(
+      pos: enemy.position.clone(),
+      color: enemy.bodyColor,
+      radius: enemy.radius,
+    ));
     if (_rng.nextDouble() < GameData.enemyDropChance) {
       final drop = [GameData.rollItem(false, _rng)];
       if (_rng.nextDouble() < GameData.healDropChance) {

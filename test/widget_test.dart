@@ -8,6 +8,7 @@ import 'package:hello_world/game/models/game_data.dart';
 import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
+import 'package:hello_world/game/raid/effects.dart';
 import 'package:hello_world/game/raid/hud_controls.dart';
 import 'package:hello_world/game/raid/loot_crate.dart';
 import 'package:hello_world/game/raid/map_data.dart';
@@ -445,6 +446,28 @@ void main() {
     }
     expect(enemy.knockback.isZero(), isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  test('쓰러진 적 연기와 주운 물건 글자는 정해진 시간 안에 끝난다', () {
+    final poof =
+        Poof(pos: Vector2.zero(), color: const Color(0xFF8C6B52), radius: 18);
+    final text = FloatText(
+      pos: Vector2.zero(),
+      text: '도토리',
+      color: FloatText.colorFor('x'),
+      delay: 0.2,
+    );
+    poof.update(0.1);
+    text.update(0.1);
+    expect(poof.progress, greaterThan(0));
+    expect(text.progress, 0); // 아직 차례를 기다리는 중
+    for (var i = 0; i < 15; i++) {
+      poof.update(0.1);
+      text.update(0.1);
+    }
+    expect(poof.progress, 1);
+    expect(text.progress, 1);
+    expect(FloatText.colorFor(GameData.healId), isNot(FloatText.colorFor('x')));
   });
 
   test('효과음 파일이 모두 있다', () {
