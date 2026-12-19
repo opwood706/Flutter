@@ -43,6 +43,9 @@ class LootCrate extends PositionComponent {
 
   bool get hasItems => items.isNotEmpty;
 
+  /// 지금 하나라도 가져갈 수 있는지.
+  bool hasRoomFor(Player player) => items.any(player.canCarry);
+
   /// 들어가는 것만 옮기고(가방이 차거나 주스를 더 못 들면 남긴다), 옮긴 개수를 돌려준다.
   int takeItems(Player player) {
     var taken = 0;

@@ -117,6 +117,12 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     _messageLeft = seconds;
   }
 
+  /// 줍기 버튼을 "가득" 모양(흐리게)으로. 눌러도 가방이 가득 찼다고만 알린다.
+  void setInteractFull(bool full) {
+    interactButton.label = full ? '가득' : '줍기';
+    interactButton.opacity = full ? 0.45 : 1;
+  }
+
   void setInteractVisible(bool value) {
     if (interactButton.visible == value) return;
     interactButton.visible = value;
@@ -152,9 +158,16 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
         ? '${p.weapon.name}  재장전 중…'
         : '${p.weapon.name}  탄 ${p.mag} / ${p.weapon.mag}';
     drawText(canvas, ammo, Vector2(24, 54), 22, white, anchor: Anchor.topLeft);
-    drawText(canvas, '가방 ${p.bag.length} / ${p.bagSlots}', Vector2(24, 86), 22,
-        white,
-        anchor: Anchor.topLeft);
+    drawText(
+      canvas,
+      p.isBagFull
+          ? '가방 가득 ${p.bag.length} / ${p.bagSlots}'
+          : '가방 ${p.bag.length} / ${p.bagSlots}',
+      Vector2(24, 86),
+      22,
+      p.isBagFull ? const Color(0xFFFFC74D) : white,
+      anchor: Anchor.topLeft,
+    );
 
     final secs = game.timeLeft.ceil();
     // 1분부터 주황, 30초부터 빨강에 매초 한 번 커졌다 작아진다.

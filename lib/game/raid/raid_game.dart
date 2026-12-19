@@ -188,8 +188,13 @@ class RaidGame extends FlameGame with KeyboardEvents {
       _nearCrate?.highlighted = false;
       _nearCrate = best;
       _nearCrate?.highlighted = true;
+      // 가득 찬 채로 상자에 다가가면 누르기 전에 미리 알려 준다.
+      if (best != null && !best.hasRoomFor(player)) {
+        hud.showMessage('가방이 가득 찼어요', 1.5);
+      }
     }
     hud.setInteractVisible(_nearCrate != null);
+    hud.setInteractFull(_nearCrate != null && !_nearCrate!.hasRoomFor(player));
 
     var inZone = false;
     ExtractionZone? nearestZone;

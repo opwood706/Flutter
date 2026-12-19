@@ -188,6 +188,10 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
     return true;
   }
 
+  /// 이 물건을 지금 더 담을 수 있는지(가방 칸, 주스 개수).
+  bool canCarry(String id) =>
+      id == GameData.healId ? heals < GameData.healMaxCarry : !isBagFull;
+
   /// 주스는 따로 세고(최대 3개), 나머지는 가방 칸에 넣는다.
   bool addToBag(String id) {
     if (id == GameData.healId) {

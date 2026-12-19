@@ -532,6 +532,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('가방이 가득 차면 상자 앞 줍기 버튼이 "가득"으로 바뀐다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final crate = game.crates.firstWhere((c) => !c.isDrop);
+    crate.items
+      ..clear()
+      ..add('scrap');
+    game.player.position.setFrom(crate.position + Vector2(0, 20));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.hud.interactButton.visible, isTrue);
+    expect(game.hud.interactButton.label, '줍기');
+    while (!game.player.isBagFull) {
+      game.player.addToBag('cloth');
+    }
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.hud.interactButton.label, '가득');
+    // 주스는 가방 칸을 쓰지 않으니, 주스가 든 상자는 가득 차도 주울 수 있다.
+    crate.items.add(GameData.healId);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '줍기');
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);
