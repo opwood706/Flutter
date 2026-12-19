@@ -77,7 +77,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
     expect(find.textContaining('지난 탐험: 탈출 성공!'), findsOneWidget);
-    expect(find.textContaining('황금 도토리'), findsOneWidget);
+    expect(find.textContaining('황금 도토리 ×1'), findsOneWidget); // 보관함
+    expect(find.text('가장 값진 것: 황금 도토리 (150코인)'), findsOneWidget);
+    expect(find.textContaining('물리친 적'), findsOneWidget);
+    expect(find.textContaining('물건 1개 150코인'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

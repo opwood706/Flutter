@@ -122,14 +122,35 @@ class GameController extends ChangeNotifier {
     _saveAndNotify();
   }
 
+  /// 은신처 위쪽 첫 줄. 판을 한 적이 없으면 게임 설명.
   String get resultText {
     final r = _lastResult;
     if (r == null) {
       return '상자를 뒤져 물건을 모으고, 초록 원에서 탈출하면 물건을 가져올 수 있어요.';
     }
-    if (r.survived) {
-      return '지난 탐험: 탈출 성공! 물건 ${r.items.length}개를 가져왔고 ${r.kills}마리를 물리쳤어요.';
-    }
+    if (r.survived) return '지난 탐험: 탈출 성공!';
     return '지난 탐험: ${r.reason}. 가방 속 물건 ${r.lost}개를 잃었어요.';
+  }
+
+  /// 지난 판 숫자 한 줄: 걸린 시간, 물리친 적, 가져온 물건과 그 값.
+  String? get resultStats {
+    final r = _lastResult;
+    if (r == null) return null;
+    final secs = r.seconds.round().clamp(0, 5999);
+    final time = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+    final parts = ['$time 걸림', '물리친 적 ${r.kills}마리'];
+    if (r.survived) {
+      final value = r.items.fold<int>(0, (s, id) => s + GameData.itemValue(id));
+      parts.add('물건 ${r.items.length}개 $value코인');
+    }
+    return parts.join(' · ');
+  }
+
+  /// 지난 판에 가져온 것 중 가장 값진 물건 id. 없으면 null.
+  String? get resultBestItem {
+    final r = _lastResult;
+    if (r == null || !r.survived || r.items.isEmpty) return null;
+    return r.items.reduce(
+        (a, b) => GameData.itemValue(b) > GameData.itemValue(a) ? b : a);
   }
 }

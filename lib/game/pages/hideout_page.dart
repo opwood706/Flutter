@@ -105,7 +105,7 @@ class HideoutPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(controller.resultText, style: _white),
+        _lastRaid(),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -153,6 +153,40 @@ class HideoutPage extends StatelessWidget {
                   ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// 지난 탐험 요약: 첫 줄(성공·실패), 숫자 한 줄, 가장 값진 물건.
+  Widget _lastRaid() {
+    final stats = controller.resultStats;
+    final best = controller.resultBestItem;
+    final survived = controller.lastResult?.survived ?? true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          controller.resultText,
+          style: stats == null
+              ? _white
+              : TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: survived
+                      ? const Color(0xFF8FE3A8)
+                      : const Color(0xFFFF9A8A),
+                ),
+        ),
+        if (stats != null) Text(stats, style: _dim),
+        if (best != null)
+          Text(
+            '가장 값진 것: ${GameData.itemName(best)} '
+            '(${GameData.itemValue(best)}코인)',
+            style: TextStyle(
+              fontSize: 13,
+              color: GameData.rarityColors[GameData.items[best]!.rarity],
+            ),
+          ),
       ],
     );
   }
