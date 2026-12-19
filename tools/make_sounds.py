@@ -146,6 +146,14 @@ def main():
     # 탐험 실패: 내려가는 세 음
     save("fail", cat(tone(523, 0.16, "saw"), tone(415, 0.16, "saw"), tone(330, 0.36, "saw")), 0.5)
 
+    warning()
+
+
+def warning():
+    # 시간 경고: 높은 삐삐 두 번(잡음이 없어 다시 만들어도 같은 파일)
+    beep = tone(1568, 0.07, "square")
+    save("warning", cat(beep, np.zeros(int(RATE * 0.06)), beep), 0.45)
+
 
 if __name__ == "__main__":
     main()

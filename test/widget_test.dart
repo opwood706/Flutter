@@ -14,6 +14,7 @@ import 'package:hello_world/game/raid/loot_crate.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
+import 'package:hello_world/game/raid/raid_hud.dart';
 import 'package:hello_world/game/raid/tutorial.dart';
 import 'package:hello_world/game/services/save_service.dart';
 import 'package:hello_world/game/services/sound_service.dart';
@@ -318,7 +319,7 @@ void main() {
     await tester.tap(find.text('만든 이'));
     await tester.pumpAndSettle();
     expect(find.text('직접 만든 것'), findsOneWidget);
-    expect(find.text('효과음 11개'), findsOneWidget);
+    expect(find.text('효과음 12개'), findsOneWidget);
     await tester.tap(find.text('오픈소스 라이선스 전문 보기'));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
@@ -502,6 +503,33 @@ void main() {
     final old = GameProgress.fromJson({'version': 1, 'coins': 10});
     expect(old.bestHaulValue, 0);
     expect(old.fastestEscapeSeconds, 0);
+  });
+
+  testWidgets('남은 시간 1분·30초·10초에 한 번씩만 알린다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    expect(game.warningsGiven, 0);
+    game.timeLeft = 60.02;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.warningsGiven, 1);
+    game.timeLeft = 29.99; // 한 프레임에 30초를 넘어도 한 번만
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.warningsGiven, 2);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.warningsGiven, 2);
+    expect(RaidHud.timerColor(90), const Color(0xFFFFFFFF));
+    expect(RaidHud.timerColor(45), isNot(RaidHud.timerColor(90)));
+    expect(RaidHud.timerColor(20), isNot(RaidHud.timerColor(45)));
+    expect(tester.takeException(), isNull);
   });
 
   test('효과음 파일이 모두 있다', () {

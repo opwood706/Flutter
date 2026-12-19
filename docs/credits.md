@@ -10,7 +10,7 @@
 | shared_preferences 2.5 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/shared_preferences | 저장 |
 | flame_audio 2.12 | Blue Fire | MIT | https://pub.dev/packages/flame_audio | 효과음 재생 |
 | audioplayers 6.8 | Blue Fire | MIT | https://pub.dev/packages/audioplayers | 효과음 재생(flame_audio 가 씀) |
-| 효과음 11개(assets/audio/) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_sounds.py` 로 생성 | 판 효과음 |
+| 효과음 12개(assets/audio/) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_sounds.py` 로 생성 | 판 효과음 |
 | 앱 아이콘(너구리 얼굴) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_icon.py` 로 생성 | 런처·웹·스토어 아이콘 |
 | 스토어 대표 그림·스크린샷 | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_store_art.py`, `tools/store_shots_test.dart` | 구글 플레이 등록(초안) |
 

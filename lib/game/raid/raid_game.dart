@@ -50,6 +50,9 @@ class RaidGame extends FlameGame with KeyboardEvents {
   final Random _rng = Random();
 
   double timeLeft = GameData.raidSeconds;
+
+  /// 이미 알린 시간 경고 개수(GameData.timeWarnings 앞에서부터).
+  int warningsGiven = 0;
   double extractProgress = 0;
   final double extractTotal = GameData.extractSeconds;
   bool ended = false;
@@ -163,6 +166,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
       bagCount: player.bag.length,
     );
     timeLeft -= dt;
+    _checkTimeWarning();
     if (timeLeft <= 0) {
       timeLeft = 0;
       _finish(false, '시간 초과');
@@ -345,6 +349,20 @@ class RaidGame extends FlameGame with KeyboardEvents {
         drop.add(GameData.healId);
       }
       _spawnCrate(enemy.position.clone(), drop, false, true);
+    }
+  }
+
+  void _checkTimeWarning() {
+    const marks = GameData.timeWarnings;
+    while (warningsGiven < marks.length && timeLeft <= marks[warningsGiven]) {
+      final mark = marks[warningsGiven];
+      warningsGiven++;
+      if (timeLeft <= 0) return;
+      GameSounds.play(GameSounds.warning, volume: mark <= 10 ? 0.7 : 0.5);
+      hud.showMessage(
+        mark >= 60 ? '1분 남았어요' : '$mark초! 탈출구로!',
+        mark >= 60 ? 2 : 2.5,
+      );
     }
   }
 

@@ -19,6 +19,7 @@ class GameSounds {
   static const dodge = 'dodge.wav';
   static const extract = 'extract.wav';
   static const fail = 'fail.wav';
+  static const warning = 'warning.wav';
 
   static const all = [
     shoot,
@@ -32,6 +33,7 @@ class GameSounds {
     dodge,
     extract,
     fail,
+    warning,
   ];
 
   /// 소리를 낼지. 은신처 설정이 바꾼다.

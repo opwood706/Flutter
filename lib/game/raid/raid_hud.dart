@@ -157,12 +157,15 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
         anchor: Anchor.topLeft);
 
     final secs = game.timeLeft.ceil();
+    // 1분부터 주황, 30초부터 빨강에 매초 한 번 커졌다 작아진다.
+    final pulse =
+        secs <= 30 ? 6 * (game.timeLeft - game.timeLeft.floor()) : 0.0;
     drawText(
       canvas,
       '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}',
       Vector2(s.x / 2, 14),
-      30,
-      secs <= 30 ? const Color(0xFFFF6666) : white,
+      30 + pulse,
+      timerColor(secs),
       anchor: Anchor.topCenter,
     );
 
@@ -193,4 +196,11 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     }
     canvas.restore();
   }
+
+  /// 남은 시간 글자색.
+  static Color timerColor(int secs) => secs <= 30
+      ? const Color(0xFFFF6666)
+      : secs <= 60
+          ? const Color(0xFFFFB347)
+          : const Color(0xFFFFFFFF);
 }
