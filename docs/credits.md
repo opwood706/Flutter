@@ -1,0 +1,26 @@
+# 출처와 라이선스
+
+게임에 들어가는 외부 엔진·패키지·에셋·글꼴은 모두 여기에 적는다. 새로 넣을 때마다 이름, 만든 이, 라이선스, 받은 곳, 쓰는 곳을 한 줄로 추가한다.
+
+| 이름 | 만든 이 | 라이선스 | 받은 곳 | 쓰는 곳 |
+|---|---|---|---|---|
+| Flutter SDK 3.50 | The Flutter Authors | BSD-3-Clause | https://flutter.dev | 앱 전체 |
+| Flame 1.38 | Blue Fire | MIT | https://pub.dev/packages/flame | 판(게임 루프, 카메라, 그리기) |
+| material_ui 1.14 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/material_ui | 은신처 화면 위젯 |
+| shared_preferences 2.5 | The Flutter Authors | BSD-3-Clause | https://pub.dev/packages/shared_preferences | 저장 |
+| flame_audio 2.12 | Blue Fire | MIT | https://pub.dev/packages/flame_audio | 효과음 재생 |
+| audioplayers 6.8 | Blue Fire | MIT | https://pub.dev/packages/audioplayers | 효과음 재생(flame_audio 가 씀) |
+| 효과음 11개(assets/audio/) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_sounds.py` 로 생성 | 판 효과음 |
+| 앱 아이콘(너구리 얼굴) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_icon.py` 로 생성 | 런처·웹·스토어 아이콘 |
+| 스토어 대표 그림·스크린샷 | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_store_art.py`, `tools/store_shots_test.dart` | 구글 플레이 등록(초안) |
+
+- 게임 안 은신처의 "만든 이" 화면(`lib/game/pages/credits_page.dart`)에 이 목록을 짧게 보여 주고, "오픈소스 라이선스 전문 보기"가 Flutter `showLicensePage`로 패키지 라이선스 문구를 자동으로 모아 보여 준다. 여기를 고치면 그 화면 목록도 함께 고친다.
+- 지금 그림은 모두 코드로 그린 도형이다.
+- 스토어 스크린샷 초안을 찍을 때만 리눅스에 깔린 문천역 정흑 글꼴을 빌려 쓴다. 앱에는 들어가지 않는다.
+- 효과음은 외부 소리 파일 없이 `tools/make_sounds.py`(numpy)가 사인파·잡음으로 만든다. 바꾸려면 스크립트를 고쳐 다시 실행한다.
+- 옛 Godot 판(opwood706/animal-party-over-ai-project)은 Godot Engine(MIT)을 썼지만 이 앱에는 들어가지 않는다.
+
+## 3주 차에 넣을 예정
+
+- Kenney 에셋(CC0): https://kenney.nl/assets . 팩마다 들어 있는 License.txt를 확인하고 여기에 팩 이름을 적는다.
+- Noto Sans KR(SIL Open Font License 1.1): Google Fonts. 글꼴 라이선스 파일을 프로젝트에 함께 넣는다.
