@@ -230,6 +230,8 @@ class HideoutPage extends StatelessWidget {
     var text = w.name;
     if (!unlocked) text += ' (작업대 ${w.unlockWorkbench}단계)';
     if (equipped) text = '[장착] $text';
+    final stats = '초당 피해 ${w.sustainedDps.round()} · '
+        '탄창 ${w.mag} · ${w.rangeLabel}';
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -238,7 +240,16 @@ class HideoutPage extends StatelessWidget {
       ),
       onPressed:
           unlocked && !equipped ? () => controller.equipWeapon(id) : null,
-      child: Text(text),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text),
+            Text(stats, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+      ),
     );
   }
 

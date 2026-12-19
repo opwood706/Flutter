@@ -38,6 +38,25 @@ class WeaponDef {
 
   /// 이 무기를 쓰려면 필요한 작업대 단계
   final int unlockWorkbench;
+
+  /// 한 발에 실제로 들어가는 피해. 퍼지는 산탄은 가까이서도 80%만 맞는다고 본다.
+  double get hitDamage => damage * pellets * (spreadDeg > 10 ? 0.8 : 1.0);
+
+  /// 계속 쏠 때 초당 피해(재장전 포함). 은신처 표시와 밸런스 테스트가 함께 쓴다.
+  double get sustainedDps => mag * hitDamage / (mag * fireInterval + reload);
+
+  /// 체력 hp인 적을 쓰러뜨리는 데 걸리는 시간(첫 발은 0초, 재장전 포함).
+  double timeToKill(int hp) {
+    final n = (hp / hitDamage).ceil();
+    return (n - 1) * fireInterval + ((n - 1) ~/ mag) * reload;
+  }
+
+  /// 사거리를 짧은 말로.
+  String get rangeLabel => range >= 700
+      ? '멀리'
+      : range >= 420
+          ? '보통'
+          : '가까이';
 }
 
 enum EnemyAttack { melee, ranged }

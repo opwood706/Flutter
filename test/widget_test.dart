@@ -470,6 +470,19 @@ void main() {
     expect(FloatText.colorFor(GameData.healId), isNot(FloatText.colorFor('x')));
   });
 
+  testWidgets('은신처 무기 버튼에 초당 피해·탄창·사거리가 보인다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    final pistol = GameData.weapons[GameData.defaultWeapon]!;
+    expect(
+      find.text('초당 피해 ${pistol.sustainedDps.round()} · 탄창 12 · 보통'),
+      findsOneWidget,
+    );
+    expect(find.text('초당 피해 33 · 탄창 4 · 멀리'), findsOneWidget); // 저격총
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);
