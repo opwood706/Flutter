@@ -161,6 +161,7 @@ class HideoutPage extends StatelessWidget {
   Widget _lastRaid() {
     final stats = controller.resultStats;
     final best = controller.resultBestItem;
+    final record = controller.recordText;
     final survived = controller.lastResult?.survived ?? true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,6 +188,8 @@ class HideoutPage extends StatelessWidget {
               color: GameData.rarityColors[GameData.items[best]!.rarity],
             ),
           ),
+        if (record != null)
+          Text(record, style: const TextStyle(fontSize: 13, color: _gold)),
       ],
     );
   }

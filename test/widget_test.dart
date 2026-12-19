@@ -76,7 +76,8 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
-    expect(find.textContaining('지난 탐험: 탈출 성공!'), findsOneWidget);
+    expect(find.textContaining('지난 탐험: 탈출 성공! 새 기록!'), findsOneWidget);
+    expect(find.textContaining('최고 기록: 한 판 최고 150코인'), findsOneWidget);
     expect(find.textContaining('황금 도토리 ×1'), findsOneWidget); // 보관함
     expect(find.text('가장 값진 것: 황금 도토리 (150코인)'), findsOneWidget);
     expect(find.textContaining('물리친 적'), findsOneWidget);
@@ -484,6 +485,23 @@ void main() {
     );
     expect(find.text('초당 피해 33 · 탄창 4 · 멀리'), findsOneWidget); // 저격총
     expect(tester.takeException(), isNull);
+  });
+
+  test('최고 기록은 더 좋을 때만 바뀌고 저장했다 읽어도 남는다', () {
+    final p = GameProgress();
+    expect(p.recordEscape(haulValue: 120, seconds: 200), isTrue);
+    expect(p.recordEscape(haulValue: 80, seconds: 250), isFalse);
+    expect(p.recordEscape(haulValue: 90, seconds: 150), isTrue); // 더 빠름
+    expect(p.bestHaulValue, 120);
+    expect(p.fastestEscapeSeconds, 150);
+    final back = GameProgress.fromJson(
+        jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.bestHaulValue, 120);
+    expect(back.fastestEscapeSeconds, 150);
+    // 옛 저장(기록 칸 없음)은 기록 없음으로 읽힌다.
+    final old = GameProgress.fromJson({'version': 1, 'coins': 10});
+    expect(old.bestHaulValue, 0);
+    expect(old.fastestEscapeSeconds, 0);
   });
 
   test('효과음 파일이 모두 있다', () {

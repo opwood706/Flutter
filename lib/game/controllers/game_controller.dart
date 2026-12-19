@@ -17,6 +17,10 @@ class GameController extends ChangeNotifier {
   GameProgress _progress = GameProgress();
   GameScreen _screen = GameScreen.loading;
   RaidResult? _lastResult;
+  bool _newRecord = false;
+
+  /// 지난 판에서 최고 기록이 새로 나왔는지.
+  bool get newRecord => _newRecord;
   String _message = '';
 
   GameProgress get progress => _progress;
@@ -111,11 +115,17 @@ class GameController extends ChangeNotifier {
   void finishRaid(RaidResult result) {
     _progress.activeRaidItems = null;
     _progress.raidsPlayed += 1;
+    _newRecord = false;
     if (result.survived) {
       _progress.raidsSurvived += 1;
       for (final id in result.items) {
         _progress.stash[id] = (_progress.stash[id] ?? 0) + 1;
       }
+      _newRecord = _progress.recordEscape(
+        haulValue:
+            result.items.fold<int>(0, (s, id) => s + GameData.itemValue(id)),
+        seconds: result.seconds.round(),
+      );
     }
     _lastResult = result;
     _screen = GameScreen.hideout;
@@ -128,7 +138,9 @@ class GameController extends ChangeNotifier {
     if (r == null) {
       return '상자를 뒤져 물건을 모으고, 초록 원에서 탈출하면 물건을 가져올 수 있어요.';
     }
-    if (r.survived) return '지난 탐험: 탈출 성공!';
+    if (r.survived) {
+      return _newRecord ? '지난 탐험: 탈출 성공! 새 기록!' : '지난 탐험: 탈출 성공!';
+    }
     return '지난 탐험: ${r.reason}. 가방 속 물건 ${r.lost}개를 잃었어요.';
   }
 
@@ -136,14 +148,31 @@ class GameController extends ChangeNotifier {
   String? get resultStats {
     final r = _lastResult;
     if (r == null) return null;
-    final secs = r.seconds.round().clamp(0, 5999);
-    final time = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+    final time = clock(r.seconds.round());
     final parts = ['$time 걸림', '물리친 적 ${r.kills}마리'];
     if (r.survived) {
       final value = r.items.fold<int>(0, (s, id) => s + GameData.itemValue(id));
       parts.add('물건 ${r.items.length}개 $value코인');
     }
     return parts.join(' · ');
+  }
+
+  /// 최고 기록 한 줄. 탈출한 적이 없으면 null.
+  String? get recordText {
+    final p = _progress;
+    if (p.bestHaulValue == 0 && p.fastestEscapeSeconds == 0) return null;
+    final parts = <String>[];
+    if (p.bestHaulValue > 0) parts.add('한 판 최고 ${p.bestHaulValue}코인');
+    if (p.fastestEscapeSeconds > 0) {
+      parts.add('가장 빠른 탈출 ${clock(p.fastestEscapeSeconds)}');
+    }
+    return '최고 기록: ${parts.join(' · ')}';
+  }
+
+  /// 초를 "분:초"로.
+  static String clock(int seconds) {
+    final s = seconds.clamp(0, 5999);
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
   }
 
   /// 지난 판에 가져온 것 중 가장 값진 물건 id. 없으면 null.
