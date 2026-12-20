@@ -8,6 +8,7 @@ import 'package:hello_world/game/models/game_data.dart';
 import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
+import 'package:hello_world/game/raid/draw_utils.dart';
 import 'package:hello_world/game/raid/effects.dart';
 import 'package:hello_world/game/raid/hud_controls.dart';
 import 'package:hello_world/game/raid/loot_crate.dart';
@@ -631,6 +632,18 @@ void main() {
     expect((mini.toMini(MapData.size) - mini.rect.bottomRight).distance,
         lessThan(0.001));
     expect(tester.takeException(), isNull);
+  });
+
+  test('흐려지거나 커졌다 작아지는 글자도 글씨 캐시를 끝없이 늘리지 않는다', () {
+    clearTextCache();
+    // 시계 맥박(크기)과 흐려지는 글자(투명도)를 한 판 길이만큼 흉내 낸다.
+    for (var frame = 0; frame < 18000; frame++) {
+      final t = frame / 60;
+      textPaint(30 + 6 * (t - t.floor()), const Color(0xFFFF6666));
+      textPaint(16, Color.fromRGBO(255, 199, 77, (frame % 60) / 60));
+    }
+    expect(textCacheSize, lessThanOrEqualTo(textCacheLimit));
+    expect(textCacheSize, lessThan(64)); // 13가지 크기 + 16가지 투명도 정도
   });
 
   test('효과음 파일이 모두 있다', () {

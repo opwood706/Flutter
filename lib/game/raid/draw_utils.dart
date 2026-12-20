@@ -34,16 +34,33 @@ class GameFonts {
 
 final Map<String, TextPaint> _textCache = {};
 
+/// 캐시가 이보다 커지면 비운다(판 하나에 보통 수십 개).
+const textCacheLimit = 256;
+
+/// 테스트용: 지금 캐시에 든 글씨 모양 수.
+int get textCacheSize => _textCache.length;
+
+/// 테스트용: 캐시를 비운다.
+void clearTextCache() => _textCache.clear();
+
 /// 글씨(검은 그림자로 테두리 효과). 같은 크기·색은 다시 만들지 않는다.
+/// 흐려지는 글자나 커졌다 작아지는 시계처럼 값이 매 프레임 조금씩 바뀌면
+/// 캐시가 끝없이 늘어나므로, 크기는 0.5 단위, 투명도는 16단계로 묶는다.
 TextPaint textPaint(double size, Color color) {
-  final key = '${GameFonts.family}-$size-${color.toARGB32()}';
+  final s = (size * 2).round() / 2;
+  final alpha = ((color.toARGB32() >>> 24) / 17).round() * 17;
+  final c = Color((color.toARGB32() & 0x00FFFFFF) | (alpha << 24));
+  final key = '${GameFonts.family}-$s-${c.toARGB32()}';
+  if (_textCache.length >= textCacheLimit && !_textCache.containsKey(key)) {
+    _textCache.clear();
+  }
   return _textCache.putIfAbsent(
     key,
     () => TextPaint(
       style: TextStyle(
         fontFamily: GameFonts.family,
-        fontSize: size,
-        color: color,
+        fontSize: s,
+        color: c,
         fontWeight: FontWeight.w600,
         shadows: const [
           Shadow(color: Color(0xCC000000), blurRadius: 3),
