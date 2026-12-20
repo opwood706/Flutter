@@ -89,8 +89,8 @@ class RaidGame extends FlameGame with KeyboardEvents {
       bagSlots: bagSlots,
     );
     world.add(player);
-    for (final (kind, pos) in MapData.enemySpawns) {
-      final e = Enemy(kind: kind, pos: pos.clone());
+    for (final (kind, pos) in MapData.rollEnemySpawns(_rng)) {
+      final e = Enemy(kind: kind, pos: pos);
       enemies.add(e);
       world.add(e);
     }

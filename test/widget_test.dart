@@ -646,6 +646,34 @@ void main() {
     expect(textCacheSize, lessThan(64)); // 13가지 크기 + 16가지 투명도 정도
   });
 
+  test('판마다 적 자리가 달라져도 건물 안이나 출발점 가까이에는 안 생긴다', () {
+    for (final spot in [
+      ...MapData.spareEnemySpots,
+      for (final (_, p) in MapData.enemySpawns) p,
+    ]) {
+      for (final b in MapData.buildings) {
+        expect(b.inflate(24).contains(Offset(spot.x, spot.y)), isFalse,
+            reason: '$spot 가 건물 $b 안');
+      }
+      expect(spot.distanceTo(MapData.playerStart), greaterThan(450),
+          reason: '$spot 가 출발점에 너무 가까움');
+      expect(spot.x > 0 && spot.x < MapData.size.x, isTrue);
+      expect(spot.y > 0 && spot.y < MapData.size.y, isTrue);
+    }
+    final layouts = <String>{};
+    for (var seed = 0; seed < 20; seed++) {
+      final spawns = MapData.rollEnemySpawns(Random(seed));
+      expect(spawns.length, MapData.enemySpawns.length);
+      final hound = spawns.firstWhere((s) => s.$1 == 'hound');
+      final fixed = MapData.enemySpawns.firstWhere((s) => s.$1 == 'hound');
+      expect(hound.$2, fixed.$2); // 경비대장은 늘 창고 앞
+      final keys = spawns.map((s) => '${s.$2.x},${s.$2.y}').toSet();
+      expect(keys.length, spawns.length); // 같은 자리에 둘이 서지 않음
+      layouts.add(keys.join('|'));
+    }
+    expect(layouts.length, greaterThan(10)); // 판마다 꽤 다르다
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);
