@@ -563,6 +563,20 @@ void main() {
     crate.items.add(GameData.healId);
     await tester.pump(const Duration(milliseconds: 16));
     expect(game.hud.interactButton.label, '줍기');
+    crate.items.remove(GameData.healId);
+
+    // 상자에 가방의 가장 싼 물건보다 값진 것이 있으면 "바꾸기"가 되고, 누르면 바꿔 담는다.
+    crate.items.add('gold_acorn');
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '바꾸기');
+    final slots = game.player.bag.length;
+    game.interact();
+    expect(game.player.bag.length, slots);
+    expect(game.player.bag, contains('gold_acorn'));
+    expect(crate.items, isNot(contains('gold_acorn')));
+    expect(crate.items.where((id) => id == 'cloth').length, 1); // 헝겊 하나를 내려놓음
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '가득'); // 남은 건 고철(5)과 헝겊(6)뿐
     expect(tester.takeException(), isNull);
   });
 

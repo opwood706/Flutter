@@ -9,6 +9,8 @@ import 'hud_controls.dart';
 import 'raid_game.dart';
 
 /// 판 화면 위 조작과 글씨. 세로 720 기준 가상 좌표로 그리고, 실제 화면에 맞게 늘린다.
+enum InteractMode { pick, swap, full }
+
 class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
   RaidHud() : super(priority: 1000);
 
@@ -117,10 +119,14 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     _messageLeft = seconds;
   }
 
-  /// 줍기 버튼을 "가득" 모양(흐리게)으로. 눌러도 가방이 가득 찼다고만 알린다.
-  void setInteractFull(bool full) {
-    interactButton.label = full ? '가득' : '줍기';
-    interactButton.opacity = full ? 0.45 : 1;
+  /// 줍기 버튼 모양: 줍기, 바꾸기(가득 찼지만 더 값진 게 있음), 가득(흐리게).
+  void setInteractMode(InteractMode mode) {
+    interactButton.label = switch (mode) {
+      InteractMode.pick => '줍기',
+      InteractMode.swap => '바꾸기',
+      InteractMode.full => '가득',
+    };
+    interactButton.opacity = mode == InteractMode.full ? 0.45 : 1;
   }
 
   void setInteractVisible(bool value) {

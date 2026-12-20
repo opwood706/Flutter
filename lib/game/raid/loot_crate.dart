@@ -46,6 +46,33 @@ class LootCrate extends PositionComponent {
   /// 지금 하나라도 가져갈 수 있는지.
   bool hasRoomFor(Player player) => items.any(player.canCarry);
 
+  /// 가방이 가득 찼을 때, 상자에 가방의 가장 싼 물건보다 값진 것이 있는지.
+  bool canSwapBetter(Player player) {
+    if (player.bag.isEmpty) return false;
+    final cheapest = player.bag.map(GameData.itemValue).reduce(min);
+    return items.any(
+        (id) => id != GameData.healId && GameData.itemValue(id) > cheapest);
+  }
+
+  /// 가방의 가장 싼 물건을 상자의 더 값진 물건과 바꾼다. 더 바꿀 게 없을 때까지.
+  /// 바꾼 개수를 돌려준다. 내려놓은 물건은 상자에 남는다.
+  int swapBetter(Player player) {
+    var swaps = 0;
+    while (canSwapBetter(player)) {
+      final best = items.where((id) => id != GameData.healId).reduce(
+          (a, b) => GameData.itemValue(b) > GameData.itemValue(a) ? b : a);
+      final cheap = player.bag.reduce(
+          (a, b) => GameData.itemValue(b) < GameData.itemValue(a) ? b : a);
+      items.remove(best);
+      player.bag.remove(cheap);
+      items.add(cheap);
+      player.bag.add(best);
+      swaps++;
+    }
+    if (swaps > 0) popLid();
+    return swaps;
+  }
+
   /// 들어가는 것만 옮기고(가방이 차거나 주스를 더 못 들면 남긴다), 옮긴 개수를 돌려준다.
   int takeItems(Player player) {
     var taken = 0;

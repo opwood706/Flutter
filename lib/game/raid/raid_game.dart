@@ -189,12 +189,21 @@ class RaidGame extends FlameGame with KeyboardEvents {
       _nearCrate = best;
       _nearCrate?.highlighted = true;
       // 가득 찬 채로 상자에 다가가면 누르기 전에 미리 알려 준다.
-      if (best != null && !best.hasRoomFor(player)) {
+      if (best != null &&
+          !best.hasRoomFor(player) &&
+          !best.canSwapBetter(player)) {
         hud.showMessage('가방이 가득 찼어요', 1.5);
       }
     }
     hud.setInteractVisible(_nearCrate != null);
-    hud.setInteractFull(_nearCrate != null && !_nearCrate!.hasRoomFor(player));
+    final near = _nearCrate;
+    hud.setInteractMode(
+      near == null || near.hasRoomFor(player)
+          ? InteractMode.pick
+          : near.canSwapBetter(player)
+              ? InteractMode.swap
+              : InteractMode.full,
+    );
 
     var inZone = false;
     ExtractionZone? nearestZone;
@@ -297,11 +306,19 @@ class RaidGame extends FlameGame with KeyboardEvents {
     if (ended || crate == null) return;
     final before = List.of(crate.items);
     final taken = crate.takeItems(player);
-    if (taken > 0) {
+    final swapped = player.isBagFull ? crate.swapBetter(player) : 0;
+    if (taken > 0 || swapped > 0) {
       _showPicked(crate.position, before, crate.items);
       GameSounds.play(GameSounds.pickup, volume: 0.6);
       onBagChanged?.call(player.bag.length);
-      hud.showMessage('$taken개를 주웠어요', 1.5);
+      hud.showMessage(
+        swapped > 0
+            ? (taken > 0
+                ? '$taken개를 줍고 $swapped개를 더 값진 것으로 바꿨어요'
+                : '$swapped개를 더 값진 것으로 바꿔 담았어요')
+            : '$taken개를 주웠어요',
+        1.5,
+      );
     } else if (player.isBagFull) {
       hud.showMessage('가방이 가득 찼어요', 1.5);
     } else {
