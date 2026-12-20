@@ -608,6 +608,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('작은 지도는 오른쪽 위에서 일시정지 버튼과 겹치지 않고 내 위치를 따라간다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final hud = game.hud;
+    final mini = hud.minimap;
+    // 화면 좌표로 바꿔 일시정지 버튼(오른쪽 위 8 + 48)과 겹치지 않는지 본다.
+    final screenRight = mini.rect.right * hud.uiScale;
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(screenRight, lessThan(screenWidth - 8 - 48));
+    expect(mini.rect.left, greaterThan(hud.virtualSize.x / 2));
+    // 맵 모서리는 지도 모서리로, 맵 가운데는 지도 가운데로.
+    expect(mini.toMini(Vector2.zero()), mini.rect.topLeft);
+    expect((mini.toMini(MapData.size) - mini.rect.bottomRight).distance,
+        lessThan(0.001));
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);

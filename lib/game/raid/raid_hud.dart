@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 import '../models/game_data.dart';
 import 'draw_utils.dart';
 import 'hud_controls.dart';
+import 'minimap.dart';
 import 'raid_game.dart';
 
 /// 판 화면 위 조작과 글씨. 세로 720 기준 가상 좌표로 그리고, 실제 화면에 맞게 늘린다.
@@ -23,6 +24,7 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
   late final TouchButton interactButton;
   late final TouchButton healButton;
   final arrow = ExtractArrow();
+  final minimap = Minimap();
 
   /// 가상 화면 크기와, 가상 좌표 -> 실제 화면 배율
   final Vector2 virtualSize = Vector2(1280, 720);
@@ -57,6 +59,9 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     reloadButton.center = Vector2(s.x - 100, s.y - 220);
     interactButton.center = Vector2(s.x - 100, s.y - 340);
     healButton.center = Vector2(s.x - 220, s.y - 300);
+    // 오른쪽 위 일시정지 버튼(화면 기준 오른쪽 8 + 48) 왼쪽에 둔다.
+    minimap.rect = Rect.fromLTWH(
+        s.x - 150 - Minimap.width, 14, Minimap.width, Minimap.height);
     const top = GameData.stickRegionTop;
     const width = GameData.stickRegionWidth;
     moveStick.region =
@@ -155,6 +160,13 @@ class RaidHud extends PositionComponent with HasGameReference<RaidGame> {
     for (final b in _buttons) {
       b.render(canvas);
     }
+    // 지도를 먼저 그려 탈출 화살표가 지도 위에 보이게 한다.
+    minimap.render(
+      canvas,
+      player: game.player.position,
+      facing: game.player.facing,
+      crates: game.crates,
+    );
     arrow.render(canvas);
 
     const white = Color(0xFFFFFFFF);
