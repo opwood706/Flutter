@@ -580,6 +580,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('적은 발견하면 "!", 놓치고 찾으러 가면 "?"를 머리 위에 띄운다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
+    expect(rat.mark, isNull);
+    game.player.position.setFrom(rat.position + Vector2(70, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(rat.mark, '!');
+    // 멀리 사라지면 3초 동안 쫓다가, 마지막으로 본 곳을 찾으러 가며 "?".
+    game.player.position.setFrom(rat.position + Vector2(0, 1400));
+    var sawQuestion = false;
+    for (var i = 0; i < 260 && !sawQuestion; i++) {
+      game.player.hp = game.player.maxHp; // 다른 적에게 쓰러지지 않게
+      await tester.pump(const Duration(milliseconds: 16));
+      sawQuestion = rat.mark == '?';
+    }
+    expect(sawQuestion, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   test('효과음 파일이 모두 있다', () {
     for (final name in GameSounds.all) {
       expect(File('assets/audio/$name').existsSync(), isTrue, reason: name);
