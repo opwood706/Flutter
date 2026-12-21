@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hello_world/game/models/game_data.dart';
 import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
+import 'package:hello_world/game/pages/help_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
 import 'package:hello_world/game/raid/draw_utils.dart';
 import 'package:hello_world/game/raid/effects.dart';
@@ -672,6 +673,24 @@ void main() {
       layouts.add(keys.join('|'));
     }
     expect(layouts.length, greaterThan(10)); // 판마다 꽤 다르다
+  });
+
+  testWidgets('은신처 도움말 버튼으로 조작과 규칙을 다시 볼 수 있다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('도움말'));
+    await tester.pumpAndSettle();
+    for (final s in HelpPage.sections) {
+      expect(find.text(s.$1), findsOneWidget);
+    }
+    // 숫자는 게임 설정에서 읽는다.
+    expect(find.textContaining('한 판은 5분'), findsOneWidget);
+    expect(find.textContaining('1분·30초·10초'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
   });
 
   test('효과음 파일이 모두 있다', () {
