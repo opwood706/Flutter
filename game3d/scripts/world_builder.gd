@@ -1,0 +1,326 @@
+class_name WorldBuilder
+## MapData 의 숫자로 3D 마을을 만든다. 건물·길·상자·장식·탈출 지점.
+
+const GROUND := Color(0.36, 0.42, 0.27)
+const ROAD := Color(0.42, 0.38, 0.33)
+const WALLS := [Color(0.78, 0.69, 0.55), Color(0.62, 0.5, 0.42), Color(0.7, 0.72, 0.66),
+		Color(0.56, 0.6, 0.66)]
+const ROOFS := [Color(0.45, 0.24, 0.2), Color(0.28, 0.32, 0.38), Color(0.35, 0.3, 0.26)]
+const CARDBOARD := Color(0.72, 0.55, 0.36)
+const WOOD := Color(0.55, 0.38, 0.22)
+const RARE := Color(0.45, 0.75, 1.0)
+const EXIT := Color(0.35, 1.0, 0.5)
+
+## 지은 건물들. 강아지를 가리면 지붕과 벽 윗부분을 숨긴다(쿼터뷰에서 주인공이 안 보이는 일을 막으려고).
+static var buildings: Array[Dictionary] = []
+
+
+static func build(root: Node3D, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	_ground(root)
+	for r in MapData.ROADS:
+		_road(root, r)
+	buildings.clear()
+	var i := 0
+	for r in MapData.BUILDINGS:
+		_building(root, r, i, rng)
+		i += 1
+	for c in MapData.CRATES:
+		_crate(root, MapData.to3d(c[0]), c[1])
+	for e in MapData.EXTRACTS:
+		_extract(root, MapData.to3d(e))
+	_lamps(root)
+	_fences(root, rng)
+	_trees(root, rng)
+	_edges(root)
+
+
+static func _ground(root: Node3D) -> void:
+	var size := MapData.SIZE / MapData.PX
+	var p := PlaneMesh.new()
+	p.size = size + Vector2(20, 20)
+	Mats.part(root, p, Mats.color(GROUND, 1.0), Vector3(size.x / 2, 0, size.y / 2))
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(size.x + 20, 1, size.y + 20)
+	shape.shape = b
+	shape.position = Vector3(size.x / 2, -0.5, size.y / 2)
+	body.add_child(shape)
+	root.add_child(body)
+
+
+static func _road(root: Node3D, r: Rect2) -> void:
+	var s := MapData.rect_size_m(r)
+	var mi := Mats.part(root, Mats.box(s.x, 0.02, s.y), Mats.color(ROAD, 0.95),
+			MapData.rect_center3d(r, 0.01))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 가운데 점선
+	var long := s.x > s.y
+	var length := s.x if long else s.y
+	var n := int(length / 2.0)
+	for k in n:
+		var t := -length / 2 + 1.0 + k * 2.0
+		var pos := MapData.rect_center3d(r, 0.025) + (Vector3(t, 0, 0) if long else Vector3(0, 0, t))
+		var dash := Mats.part(root, Mats.box(0.8 if long else 0.08, 0.01, 0.08 if long else 0.8),
+				Mats.color(Color(0.85, 0.8, 0.6), 0.9), pos)
+		dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _building(root: Node3D, r: Rect2, index: int, rng: RandomNumberGenerator) -> void:
+	var s := MapData.rect_size_m(r)
+	var h := 2.4 + rng.randf() * 1.0
+	var center := MapData.rect_center3d(r)
+	var wall: Color = WALLS[index % WALLS.size()]
+	var roof: Color = ROOFS[index % ROOFS.size()]
+	var node := Node3D.new()
+	node.position = center
+	root.add_child(node)
+	var full := Node3D.new()
+	node.add_child(full)
+	_cutaway(node, s, wall)
+	buildings.append({"rect": Rect2(r.position / MapData.PX, s), "h": h, "full": full,
+			"cut": node.get_child(node.get_child_count() - 1)})
+	node = full
+	Mats.part(node, Mats.box(s.x, h, s.y), Mats.color(wall), Vector3(0, h / 2, 0))
+	# 바닥 띠(더러워진 아랫부분)
+	Mats.part(node, Mats.box(s.x + 0.04, 0.4, s.y + 0.04), Mats.color(wall.darkened(0.35)),
+			Vector3(0, 0.2, 0))
+	# 지붕: 처마가 나온 판 + 가운데 용마루
+	Mats.part(node, Mats.box(s.x + 0.5, 0.22, s.y + 0.5), Mats.color(roof), Vector3(0, h + 0.11, 0))
+	Mats.part(node, Mats.box(s.x * 0.7, 0.35, s.y * 0.5), Mats.color(roof.darkened(0.2)),
+			Vector3(0, h + 0.38, 0))
+	# 지붕 위 환풍기와 물통
+	Mats.part(node, Mats.cylinder(0.3, 0.3, 0.5), Mats.color(Color(0.55, 0.57, 0.6), 0.5, 0.5),
+			Vector3(s.x * 0.25, h + 0.47, -s.y * 0.15))
+	# 창문: 몇 개는 불이 켜져 있다(저녁 분위기)
+	var lit := Color(1.0, 0.78, 0.4)
+	var dark := Color(0.16, 0.2, 0.26)
+	var cols := maxi(1, int(s.x / 1.6))
+	for c in cols:
+		var x := -s.x / 2 + (c + 0.5) * s.x / cols
+		for side in [-1.0, 1.0]:
+			var on := rng.randf() < 0.35
+			var mat := Mats.glow(lit, 1.5) if on else Mats.color(dark, 0.2)
+			Mats.part(node, Mats.box(0.7, 0.6, 0.04), mat, Vector3(x, h * 0.6, side * (s.y / 2 + 0.02)))
+			Mats.part(node, Mats.box(0.8, 0.08, 0.1), Mats.color(wall.darkened(0.4)),
+					Vector3(x, h * 0.6 - 0.34, side * (s.y / 2 + 0.05)))
+	# 앞문
+	Mats.part(node, Mats.box(0.9, 1.6, 0.06), Mats.color(Color(0.3, 0.2, 0.14)),
+			Vector3(-s.x * 0.2, 0.8, s.y / 2 + 0.03))
+	node = full.get_parent()
+	# 벽에 기대 둔 골판지 상자 더미
+	for k in 2 + rng.randi() % 3:
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var along := (rng.randf() - 0.5) * s.x * 0.8
+		var base := Vector3(along, 0, side * (s.y / 2 + 0.45))
+		_box_pile(node, base, rng)
+	# 충돌
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(s.x, h, s.y)
+	shape.shape = b
+	shape.position = Vector3(0, h / 2, 0)
+	body.add_child(shape)
+	node.add_child(body)
+
+
+## 건물이 가릴 때 대신 보이는 낮은 벽과 바닥(덕코프식 지붕 걷기와 같은 원리).
+static func _cutaway(node: Node3D, s: Vector2, wall: Color) -> void:
+	var cut := Node3D.new()
+	cut.visible = false
+	node.add_child(cut)
+	var low := 0.55
+	var t := 0.15
+	var m := Mats.color(wall.darkened(0.1))
+	Mats.part(cut, Mats.box(s.x, 0.02, s.y), Mats.color(Color(0.3, 0.27, 0.24)), Vector3(0, 0.02, 0))
+	Mats.part(cut, Mats.box(s.x, low, t), m, Vector3(0, low / 2, -s.y / 2 + t / 2))
+	Mats.part(cut, Mats.box(s.x, low, t), m, Vector3(0, low / 2, s.y / 2 - t / 2))
+	Mats.part(cut, Mats.box(t, low, s.y), m, Vector3(-s.x / 2 + t / 2, low / 2, 0))
+	Mats.part(cut, Mats.box(t, low, s.y), m, Vector3(s.x / 2 - t / 2, low / 2, 0))
+	# 안에 쌓인 짐(창고 느낌)
+	Mats.part(cut, Mats.box(s.x * 0.3, 0.5, 0.6), Mats.color(CARDBOARD), Vector3(-s.x * 0.2, 0.25, -s.y * 0.25))
+	Mats.part(cut, Mats.box(0.8, 0.9, 0.8), Mats.color(WOOD), Vector3(s.x * 0.25, 0.45, s.y * 0.1))
+
+
+## 쿼터뷰에서 pos 를 가리는 건물은 윗부분을 숨긴다. view 는 카메라 쪽 방향(높이 1당 앞으로 나오는 거리).
+static func update_cutaways(pos: Vector3, view: float) -> void:
+	for b in buildings:
+		var r: Rect2 = b["rect"]
+		var reach: float = (b["h"] as float) * view + 0.6
+		var hide := pos.x > r.position.x - 0.6 and pos.x < r.end.x + 0.6 \
+				and r.end.y > pos.z - 0.2 and r.position.y < pos.z + reach
+		(b["full"] as Node3D).visible = not hide
+		(b["cut"] as Node3D).visible = hide
+
+
+static func _box_pile(parent: Node3D, base: Vector3, rng: RandomNumberGenerator) -> void:
+	var layers := 1 + rng.randi() % 3
+	for l in layers:
+		var count := 3 - l
+		for k in count:
+			var sz := 0.42 + rng.randf() * 0.12
+			var pos := base + Vector3((k - (count - 1) / 2.0) * 0.5, sz / 2 + l * 0.48, 0)
+			var mi := Mats.part(parent, Mats.box(sz, sz * 0.9, sz),
+					Mats.color(CARDBOARD.darkened(rng.randf() * 0.2)), pos,
+					Vector3(0, rng.randf_range(-12, 12), 0))
+			# 테이프 줄
+			Mats.part(mi, Mats.box(sz + 0.005, 0.06, 0.08), Mats.color(Color(0.82, 0.7, 0.5)),
+					Vector3(0, sz * 0.45, 0))
+
+
+static func _crate(root: Node3D, pos: Vector3, rich: bool) -> void:
+	var node := Node3D.new()
+	node.position = pos
+	root.add_child(node)
+	var wood := WOOD.darkened(0.15) if rich else WOOD
+	Mats.part(node, Mats.box(0.7, 0.5, 0.5), Mats.color(wood), Vector3(0, 0.25, 0))
+	# 나무 판자 테두리
+	for y in [0.05, 0.45]:
+		Mats.part(node, Mats.box(0.74, 0.08, 0.54), Mats.color(wood.darkened(0.3)), Vector3(0, y, 0))
+	Mats.part(node, Mats.box(0.08, 0.5, 0.54), Mats.color(wood.darkened(0.3)), Vector3(-0.3, 0.25, 0))
+	Mats.part(node, Mats.box(0.08, 0.5, 0.54), Mats.color(wood.darkened(0.3)), Vector3(0.3, 0.25, 0))
+	if rich:
+		# 귀한 상자: 푸른빛 띠와 작은 불빛
+		Mats.part(node, Mats.box(0.5, 0.04, 0.3), Mats.glow(RARE, 2.5), Vector3(0, 0.51, 0))
+		var light := OmniLight3D.new()
+		light.light_color = RARE
+		light.light_energy = 0.8
+		light.omni_range = 2.0
+		light.position = Vector3(0, 0.8, 0)
+		node.add_child(light)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(0.7, 0.5, 0.5)
+	shape.shape = b
+	shape.position = Vector3(0, 0.25, 0)
+	body.add_child(shape)
+	node.add_child(body)
+
+
+static func _extract(root: Node3D, pos: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = pos
+	root.add_child(node)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.82
+	ring.outer_radius = 0.92
+	var mi := Mats.part(node, ring, Mats.glow(EXIT, 2.0), Vector3(0, 0.03, 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var disk := Mats.part(node, Mats.cylinder(0.85, 0.85, 0.01, 32),
+			Mats.see_through(Color(EXIT, 0.18)), Vector3(0, 0.02, 0))
+	disk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 깃대와 초록 깃발
+	Mats.part(node, Mats.cylinder(0.03, 0.03, 2.2), Mats.color(Color(0.8, 0.8, 0.8), 0.4, 0.6),
+			Vector3(0.7, 1.1, 0))
+	Mats.part(node, Mats.box(0.5, 0.32, 0.02), Mats.glow(EXIT, 1.2), Vector3(0.96, 1.98, 0))
+	var light := OmniLight3D.new()
+	light.light_color = EXIT
+	light.light_energy = 1.5
+	light.omni_range = 3.5
+	light.position = Vector3(0, 1.2, 0)
+	node.add_child(light)
+
+
+static func _lamps(root: Node3D) -> void:
+	# 큰길이 만나는 네 곳에 가로등
+	for x in [875.0, 2175.0]:
+		for y in [750.0, 1450.0]:
+			var base := MapData.to3d(Vector2(x + 90, y - 90))
+			Mats.part(root, Mats.cylinder(0.06, 0.08, 3.0), Mats.color(Color(0.2, 0.22, 0.24), 0.5, 0.6),
+					base + Vector3(0, 1.5, 0))
+			Mats.part(root, Mats.box(0.5, 0.08, 0.2), Mats.color(Color(0.2, 0.22, 0.24)),
+					base + Vector3(-0.2, 3.0, 0))
+			Mats.part(root, Mats.sphere(0.12), Mats.glow(Color(1.0, 0.85, 0.55), 3.0),
+					base + Vector3(-0.38, 2.9, 0))
+			var light := OmniLight3D.new()
+			light.light_color = Color(1.0, 0.8, 0.5)
+			light.light_energy = 2.0
+			light.omni_range = 6.0
+			light.position = base + Vector3(-0.38, 2.7, 0)
+			root.add_child(light)
+
+
+static func _fences(root: Node3D, rng: RandomNumberGenerator) -> void:
+	# 큰길 가장자리를 따라 끊긴 나무 울타리
+	for r in MapData.ROADS:
+		var s := MapData.rect_size_m(r)
+		if s.x < s.y:
+			continue
+		for side in [-1.0, 1.0]:
+			var z: float = r.get_center().y / MapData.PX + side * (s.y / 2 + 0.25)
+			var x: float = 0.5
+			while x < s.x - 0.5:
+				if rng.randf() < 0.55 and not _near_cross(x):
+					Mats.part(root, Mats.box(1.6, 0.06, 0.05), Mats.color(WOOD.darkened(0.25)),
+							Vector3(x + 0.8, 0.45, z))
+					Mats.part(root, Mats.box(1.6, 0.06, 0.05), Mats.color(WOOD.darkened(0.25)),
+							Vector3(x + 0.8, 0.25, z))
+					for px in [x, x + 1.6]:
+						Mats.part(root, Mats.box(0.08, 0.6, 0.08), Mats.color(WOOD.darkened(0.4)),
+								Vector3(px, 0.3, z))
+				x += 2.0
+
+
+static func _near_cross(x: float) -> bool:
+	return abs(x - 8.75) < 1.5 or abs(x - 21.75) < 1.5
+
+
+static func _trees(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var size := MapData.SIZE / MapData.PX
+	var placed := 0
+	var tries := 0
+	while placed < 26 and tries < 400:
+		tries += 1
+		var p := Vector2(rng.randf() * size.x, rng.randf() * size.y)
+		if not _free(p * MapData.PX, 140.0):
+			continue
+		placed += 1
+		var base := Vector3(p.x, 0, p.y)
+		var h := 1.2 + rng.randf() * 0.8
+		Mats.part(root, Mats.cylinder(0.12, 0.16, h), Mats.color(Color(0.36, 0.25, 0.17)),
+				base + Vector3(0, h / 2, 0))
+		var leaf := Color(0.25, 0.42, 0.22).lightened(rng.randf() * 0.15)
+		Mats.part(root, Mats.sphere(0.8, 12), Mats.color(leaf), base + Vector3(0, h + 0.5, 0),
+				Vector3.ZERO, Vector3(1, 0.85, 1))
+		Mats.part(root, Mats.sphere(0.55, 12), Mats.color(leaf.lightened(0.1)),
+				base + Vector3(0.35, h + 0.95, 0.2))
+
+
+## 건물·길·상자·탈출 지점에서 떨어진 빈터인지.
+static func _free(p: Vector2, margin: float) -> bool:
+	for r in MapData.BUILDINGS:
+		if (r as Rect2).grow(margin).has_point(p):
+			return false
+	for r in MapData.ROADS:
+		if (r as Rect2).grow(margin * 0.5).has_point(p):
+			return false
+	for c in MapData.CRATES:
+		if (c[0] as Vector2).distance_to(p) < margin:
+			return false
+	for e in MapData.EXTRACTS:
+		if (e as Vector2).distance_to(p) < margin * 1.5:
+			return false
+	if MapData.PLAYER_START.distance_to(p) < margin * 2:
+		return false
+	return true
+
+
+static func _edges(root: Node3D) -> void:
+	# 맵 바깥으로 못 나가게 보이지 않는 벽
+	var size := MapData.SIZE / MapData.PX
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	for spec in [[Vector3(size.x / 2, 1, -0.5), Vector3(size.x, 2, 1)],
+			[Vector3(size.x / 2, 1, size.y + 0.5), Vector3(size.x, 2, 1)],
+			[Vector3(-0.5, 1, size.y / 2), Vector3(1, 2, size.y)],
+			[Vector3(size.x + 0.5, 1, size.y / 2), Vector3(1, 2, size.y)]]:
+		var shape := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = spec[1]
+		shape.shape = b
+		shape.position = spec[0]
+		body.add_child(shape)
