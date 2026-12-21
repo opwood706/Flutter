@@ -102,6 +102,27 @@ func _hound() -> void:
 				p * s + Vector3(0, 0.18 * s, 0))
 
 
+## 깜빡임 효과를 줄 모양들(바닥 그림자는 뺀다).
+func meshes() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	_collect(_body, out)
+	return out
+
+
+func _collect(n: Node, out: Array[MeshInstance3D]) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		_collect(c, out)
+
+
+## 물 때 앞으로 살짝 튀어나간다.
+func lunge() -> void:
+	var tw := create_tween()
+	tw.tween_property(_body, "position:z", -0.18, 0.08)
+	tw.tween_property(_body, "position:z", 0.0, 0.15)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_body.position.y = abs(sin(_t * 3.0 + position.x)) * 0.03

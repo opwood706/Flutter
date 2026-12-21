@@ -98,6 +98,19 @@ func _build() -> void:
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+func meshes() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	_collect(_body, out)
+	return out
+
+
+func _collect(n: Node, out: Array[MeshInstance3D]) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		_collect(c, out)
+
+
 func _process(delta: float) -> void:
 	animate(delta)
 

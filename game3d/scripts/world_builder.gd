@@ -13,6 +13,8 @@ const EXIT := Color(0.35, 1.0, 0.5)
 
 ## 지은 건물들. 강아지를 가리면 지붕과 벽 윗부분을 숨긴다(쿼터뷰에서 주인공이 안 보이는 일을 막으려고).
 static var buildings: Array[Dictionary] = []
+## 골판지 더미가 차지한 땅(미터). 길 찾기에서 막는다.
+static var piles: Array[Rect2] = []
 
 
 static func build(root: Node3D, seed_value: int) -> void:
@@ -22,6 +24,7 @@ static func build(root: Node3D, seed_value: int) -> void:
 	for r in MapData.ROADS:
 		_road(root, r)
 	buildings.clear()
+	piles.clear()
 	var i := 0
 	for r in MapData.BUILDINGS:
 		_building(root, r, i, rng)
@@ -158,6 +161,17 @@ static func update_cutaways(pos: Vector3, view: float) -> void:
 
 static func _box_pile(parent: Node3D, base: Vector3, rng: RandomNumberGenerator) -> void:
 	var layers := 1 + rng.randi() % 3
+	# 총알과 몸이 지나가지 못하게
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(1.5, layers * 0.48, 0.55)
+	shape.shape = b
+	shape.position = base + Vector3(0, b.size.y / 2, 0)
+	body.add_child(shape)
+	parent.add_child(body)
+	var world := parent.position + base
+	piles.append(Rect2(world.x - 0.75, world.z - 0.28, 1.5, 0.55))
 	for l in layers:
 		var count := 3 - l
 		for k in count:
