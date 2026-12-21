@@ -61,7 +61,7 @@ void main() {
     expect(game.timeLeft, lessThan(GameData.raidSeconds));
     expect(tester.takeException(), isNull);
 
-    // 왼쪽 아래를 손가락으로 끌면 너구리가 움직인다.
+    // 왼쪽 아래를 손가락으로 끌면 강아지가 움직인다.
     final start = game.player.position.clone();
     final gesture = await tester.startGesture(const Offset(150, 300));
     await gesture.moveBy(const Offset(60, 0));
@@ -203,7 +203,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     final game = _raidGame(tester);
 
-    // 다른 적은 치우고 들쥐 하나만 건물 왼쪽에, 너구리는 오른쪽에 둔다.
+    // 다른 적은 치우고 들쥐 하나만 건물 왼쪽에, 강아지는 오른쪽에 둔다.
     final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
     for (final e in [...game.enemies]) {
       if (!identical(e, rat)) {
@@ -215,7 +215,7 @@ void main() {
     rat.position.setValues(250, 450);
     game.player.position.setValues(770, 450);
     game.player.hp = 9999;
-    rat.takeDamage(0); // 맞아서 너구리 쪽을 안다.
+    rat.takeDamage(0); // 맞아서 강아지 쪽을 안다.
 
     final before = rat.position.distanceTo(game.player.position);
     for (var i = 0; i < 480; i++) {
@@ -407,7 +407,7 @@ void main() {
     expect(stick.value.isZero(), isTrue);
   });
 
-  testWidgets('너구리는 걸을 때만 통통 뛰고 멈추면 가라앉는다', (tester) async {
+  testWidgets('강아지는 걸을 때만 통통 뛰고 멈추면 가라앉는다', (tester) async {
     useGalaxyS21Landscape(tester);
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
@@ -608,7 +608,9 @@ void main() {
     final game = _raidGame(tester);
     final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
     expect(rat.mark, isNull);
-    game.player.position.setFrom(rat.position + Vector2(70, 0));
+    // 적 자리는 판마다 달라지므로, 벽이 없는 큰길 위로 옮겨 놓고 본다.
+    rat.position.setValues(1400, 750);
+    game.player.position.setValues(1470, 750);
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     expect(rat.mark, '!');

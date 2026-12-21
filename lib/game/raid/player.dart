@@ -7,10 +7,11 @@ import '../models/game_data.dart';
 import '../services/sound_service.dart';
 import 'bullet.dart';
 import 'collision.dart';
+import 'dog_sprite.dart';
 import 'draw_utils.dart';
 import 'raid_game.dart';
 
-/// 플레이어 너구리. 이동, 조준 사격(조준하면 자동 발사), 구르기, 재장전, 가방.
+/// 플레이어 강아지(그림은 dog_sprite.dart). 이동, 조준 사격(조준하면 자동 발사), 구르기, 재장전, 가방.
 class Player extends PositionComponent with HasGameReference<RaidGame> {
   Player({
     required Vector2 pos,
@@ -206,52 +207,30 @@ class Player extends PositionComponent with HasGameReference<RaidGame> {
 
   @override
   void render(Canvas canvas) {
-    var body = const Color(0xFF9E9EA8);
+    Color? tint;
     if (!alive) {
-      body = const Color(0xFF66666B);
+      tint = const Color(0x99555560);
     } else if (_hurtFlash > 0) {
-      body = const Color(0xFFFF8080);
+      tint = const Color(0x99FF5050);
     } else if (_healFlash > 0) {
-      body = const Color(0xFF99FF99);
+      tint = const Color(0x8066FF80);
     } else if (isDodging) {
-      body = const Color(0x99CCCCF2);
+      tint = const Color(0x66CCCCF2);
     }
     drawShadow(canvas, radius);
     canvas.save();
     if (alive) canvas.translate(0, walkHop);
-    _drawTail(canvas, body);
-    final ear = fill(darken(body, 0.25));
-    canvas.drawCircle(const Offset(-10, -14), 6, ear);
-    canvas.drawCircle(const Offset(10, -14), 6, ear);
-    canvas.drawCircle(Offset.zero, radius, fill(body));
-    canvas.drawRect(
-      const Rect.fromLTWH(-13, -6, 26, 8),
-      fill(const Color(0xFF33333D)),
+    if (!alive) canvas.rotate(pi / 2);
+    DogSprite.draw(
+      canvas,
+      fx: facing.x,
+      fy: facing.y,
+      walkPhase: _walkPhase,
+      walkAmount: _walkAmount,
+      tailTime: _tailTime,
+      alive: alive,
+      tint: tint,
     );
-    final eye = fill(const Color(0xFFFFFFFF));
-    canvas.drawCircle(const Offset(-6, -2), 2.5, eye);
-    canvas.drawCircle(const Offset(6, -2), 2.5, eye);
-    if (alive) {
-      canvas.drawLine(
-        Offset(facing.x * 10, facing.y * 10),
-        Offset(facing.x * 30, facing.y * 30),
-        stroke(const Color(0xFF734D26), 5)..strokeCap = StrokeCap.round,
-      );
-    }
     canvas.restore();
-  }
-
-  /// 너구리 꼬리: 바라보는 반대쪽으로 줄무늬 원 3개.
-  void _drawTail(Canvas canvas, Color body) {
-    final wag = alive ? sin(_tailTime) * 0.4 : 0.0;
-    final base = atan2(-facing.y, -facing.x) + wag;
-    final dx = cos(base), dy = sin(base);
-    final dark = fill(darken(body, 0.45));
-    final light = fill(body);
-    for (var i = 2; i >= 0; i--) {
-      final d = radius * 0.8 + i * 7.0;
-      canvas.drawCircle(
-          Offset(dx * d, dy * d + 4), 6.5 - i * 0.8, i.isEven ? dark : light);
-    }
   }
 }
