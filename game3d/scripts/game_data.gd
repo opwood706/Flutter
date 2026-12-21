@@ -12,16 +12,16 @@ const ENEMY_KNOCKBACK := 2.4
 const DEFAULT_WEAPON := "acorn_pistol"
 
 const WEAPONS := {
-	"acorn_pistol": {"name": "도토리 권총", "damage": 12, "fire_interval": 0.35,
+	"acorn_pistol": {"unlock_workbench": 0, "name": "도토리 권총", "damage": 12, "fire_interval": 0.35,
 		"bullet_speed": 7.0, "spread_deg": 3.0, "pellets": 1, "range": 5.2, "mag": 12,
 		"reload": 1.0},
-	"pinecone_shotgun": {"name": "솔방울 산탄총", "damage": 8, "fire_interval": 0.8,
+	"pinecone_shotgun": {"unlock_workbench": 1, "name": "솔방울 산탄총", "damage": 8, "fire_interval": 0.8,
 		"bullet_speed": 6.5, "spread_deg": 16.0, "pellets": 5, "range": 3.2, "mag": 5,
 		"reload": 1.6},
-	"bee_smg": {"name": "꿀벌 기관단총", "damage": 7, "fire_interval": 0.09,
+	"bee_smg": {"unlock_workbench": 2, "name": "꿀벌 기관단총", "damage": 7, "fire_interval": 0.09,
 		"bullet_speed": 7.5, "spread_deg": 7.0, "pellets": 1, "range": 4.5, "mag": 30,
 		"reload": 1.4},
-	"needle_rifle": {"name": "가시 저격총", "damage": 50, "fire_interval": 1.0,
+	"needle_rifle": {"unlock_workbench": 3, "name": "가시 저격총", "damage": 50, "fire_interval": 1.0,
 		"bullet_speed": 13.0, "spread_deg": 0.5, "pellets": 1, "range": 9.0, "mag": 4,
 		"reload": 2.0},
 }
@@ -129,3 +129,12 @@ const MOVE_DEADZONE := 0.12
 const AIM_DEADZONE := 0.35
 const STICK_REGION_TOP := 0.3
 const STICK_REGION_WIDTH := 0.45
+
+# ---------- 은신처 시설 ----------
+const UPGRADE_KEYS := ["bag", "bed", "workbench"]
+## key: [이름, 무엇이 늘어나는지, 단계별 값, 다음 단계로 올리는 비용]
+const UPGRADES := {
+	"bag": ["가방 공방", "가방 칸", [6, 8, 10, 12], [60, 200, 450]],
+	"bed": ["침낭", "최대 체력", [100, 120, 140, 160], [50, 160, 380]],
+	"workbench": ["작업대", "무기 해금 단계", [0, 1, 2, 3], [80, 260, 600]],
+}

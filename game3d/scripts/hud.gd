@@ -88,13 +88,20 @@ func _build_result(root: Control) -> void:
 	_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_result_label)
 	var again := Button.new()
-	again.text = "다시 탐험하기"
+	again.text = "은신처로" if raid and raid.game else "다시 탐험하기"
 	again.add_theme_font_size_override("font_size", 26)
 	again.custom_minimum_size = Vector2(0, 64)
-	again.pressed.connect(func(): get_tree().reload_current_scene())
+	again.pressed.connect(_on_continue)
 	box.add_child(again)
 	_result_panel.visible = false
 	root.add_child(_result_panel)
+
+
+func _on_continue() -> void:
+	if raid.game:
+		raid.game.finish_raid(raid.last_result)
+	else:
+		get_tree().reload_current_scene()
 
 
 func _layout() -> Dictionary:

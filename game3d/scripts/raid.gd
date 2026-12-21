@@ -1,11 +1,13 @@
 extends Node3D
 ## 3D 판 탐험 화면. 마을을 짓고 강아지·적·카메라를 놓고, 총알과 시야 판정을 맡는다.
-## 확인용 사진: godot --path game3d -- --shot=결과.png [--at=x,y] [--face=x,y] [--walk] [--zoom=배율]
+## 확인용 사진: godot --path game3d raid.tscn -- --shot=결과.png [--at=x,y] [--face=x,y] [--walk] [--zoom=배율]
 ##   [--fire] [--enemy=종류,x,y] [--no-enemies]   (x,y 는 2D 판 픽셀 좌표)
 
 const CAM_OFFSET := Vector3(0, 8.5, 5.2)  # 비스듬히 내려다보는 쿼터뷰
 
 var cam_offset := CAM_OFFSET
+var game: Node  ## 은신처 흐름(없으면 판만 따로 실행)
+var progress: GameProgress
 var player: Player3D
 var cam: Camera3D
 var hud: Hud
@@ -33,8 +35,14 @@ func _ready() -> void:
 	_environment()
 	WorldBuilder.build(self, 20261222)
 	Nav.build()
+	if progress == null:
+		progress = GameProgress.new()
 	player = Player3D.new()
 	player.raid = self
+	player.weapon_id = progress.equipped_weapon
+	player.max_hp = progress.max_hp
+	player.hp = progress.max_hp
+	player.bag_slots = progress.bag_slots
 	player.position = MapData.to3d(MapData.PLAYER_START)
 	add_child(player)
 	rng.randomize()
@@ -156,6 +164,8 @@ func interact() -> void:
 	if taken > 0 or swapped > 0:
 		var after: Array = crate.items.duplicate() if is_instance_valid(crate) else []
 		_show_picked(crate.position, before, after)
+		if game:
+			game.update_raid_items(player.bag.size())
 		if swapped > 0:
 			message.emit(("%d개를 줍고 %d개를 더 값진 것으로 바꿨어요" % [taken, swapped]) if taken > 0
 					else ("%d개를 더 값진 것으로 바꿔 담았어요" % swapped), 1.5)

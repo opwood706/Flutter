@@ -28,6 +28,9 @@ func _run() -> void:
 	await _test_enemies_drop_sacks()
 	await _test_touch_sticks()
 	await _test_touch_buttons_and_result()
+	_test_progress_rules()
+	_test_save_is_safe()
+	await _test_game_flow()
 	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -45,7 +48,7 @@ func _fresh(player_px: Vector2, crates := true) -> void:
 	if raid:
 		raid.queue_free()
 		await process_frame
-	raid = load("res://main.tscn").instantiate()
+	raid = load("res://raid.tscn").instantiate()
 	raid.spawn_default_enemies = false
 	raid.spawn_default_crates = crates
 	root.add_child(raid)
@@ -265,3 +268,63 @@ func _test_touch_buttons_and_result() -> void:
 	await process_frame
 	_check(raid.ended and hud._result_panel.visible and "쓰러짐" in hud._result_label.text,
 			"쓰러지면 결과 창이 뜬다")
+
+
+func _test_progress_rules() -> void:
+	var p := GameProgress.new()
+	_check(p.max_hp == 100 and p.bag_slots == 6, "처음엔 체력 100, 가방 6칸")
+	_check(not p.is_weapon_unlocked("pinecone_shotgun"), "산탄총은 작업대를 올려야 쓴다")
+	p.upgrades["workbench"] = 1
+	_check(p.is_weapon_unlocked("pinecone_shotgun"), "작업대 2단계면 산탄총이 열린다")
+	_check(p.record_escape(100, 120) and not p.record_escape(50, 200), "새 기록일 때만 새 기록이라고 한다")
+
+
+func _test_save_is_safe() -> void:
+	var bad := {"coins": -5, "stash": {"scrap": 3, "nuke": 9, "can": -1}, "upgrades": {"bag": 99},
+		"equipped_weapon": "needle_rifle", "sound_level": 7, "active_raid_items": 2.0}
+	var p := GameProgress.from_dict(bad)
+	_check(p.coins == 0 and p.stash == {"scrap": 3} and p.upgrades["bag"] == 3, "망가진 저장 값을 걸러 낸다")
+	_check(p.equipped_weapon == GameData.DEFAULT_WEAPON and p.sound_level == 2 and p.active_raid_items == 2,
+			"잠긴 무기는 기본 무기로, 판 도중 표시는 그대로")
+	var again := GameProgress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
+	_check(again.to_dict() == p.to_dict(), "저장했다 불러오면 그대로다")
+
+
+func _test_game_flow() -> void:
+	if raid:
+		raid.queue_free()
+		raid = null
+	SaveService.path = "user://test_save.json"
+	if FileAccess.file_exists(SaveService.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path))
+	var game: Node = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	_check(game._screen is Hideout, "처음 켜면 은신처가 나온다")
+	game.start_raid()
+	await process_frame
+	_check(game.progress.active_raid_items == 0, "탐험을 떠나면 판 도중이라고 저장한다")
+	var r: Node = game._screen
+	r.player.bag.append("gold_acorn")
+	r.finish(true, "탈출 성공")
+	game.finish_raid(r.last_result)
+	await process_frame
+	_check(game.progress.stash.get("gold_acorn") == 1 and game.progress.active_raid_items == null,
+			"탈출하면 물건이 보관함에 들어간다")
+	game.sell_all()
+	_check(game.progress.coins == 150 and game.progress.stash.is_empty(), "모두 팔면 코인이 된다")
+	game.try_upgrade("bed")
+	_check(game.progress.coins == 100 and game.progress.max_hp == 120, "침낭을 올리면 최대 체력이 는다")
+	# 판 도중 앱이 꺼진 경우
+	game.start_raid()
+	game.update_raid_items(3)
+	await process_frame
+	game.queue_free()
+	await process_frame
+	var game2: Node = load("res://main.tscn").instantiate()
+	root.add_child(game2)
+	await process_frame
+	_check(game2.last_result.get("reason") == "탐험 도중 앱이 꺼짐" and game2.last_result.get("lost") == 3,
+			"판 도중 앱이 꺼지면 다음에 켤 때 실패로 처리한다")
+	game2.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path))
