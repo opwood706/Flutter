@@ -29,19 +29,25 @@ func _ready() -> void:
 				"kills": 4, "seconds": 154.0, "lost": 0}
 		new_record = true
 	if shot != "":
-		show_hideout()
+		if "--title" in OS.get_cmdline_user_args():
+			show_title()
+		elif "--help" in OS.get_cmdline_user_args():
+			show_hideout()
+			_screen._help.visible = true
+		else:
+			show_hideout()
 		for i in 8:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(shot)
 		print("saved ", shot)
 		get_tree().quit()
 		return
+	Sounds.apply(progress)
 	if progress.active_raid_items != null:
 		var lost: int = progress.active_raid_items
 		finish_raid({"survived": false, "reason": "탐험 도중 앱이 꺼짐", "items": [], "kills": 0,
 				"seconds": 0.0, "lost": lost})
-		return
-	show_hideout()
+	show_title()
 
 
 func _swap(n: Node) -> void:
@@ -49,6 +55,12 @@ func _swap(n: Node) -> void:
 		_screen.queue_free()
 	_screen = n
 	add_child(n)
+
+
+func show_title() -> void:
+	var t := TitleScreen.new()
+	t.game = self
+	_swap(t)
 
 
 func show_hideout() -> void:
@@ -121,6 +133,7 @@ func equip_weapon(id: String) -> void:
 
 func toggle_sound() -> void:
 	progress.cycle_sound()
+	Sounds.apply(progress)
 	message = ("소리를 %s 했어요." % GameProgress.SOUND_LEVEL_NAMES[progress.sound_level]) \
 			if progress.sound_on else "소리를 껐어요."
 	SaveService.save_progress(progress)
@@ -128,6 +141,7 @@ func toggle_sound() -> void:
 
 func reset_save() -> void:
 	progress = GameProgress.new()
+	Sounds.apply(progress)
 	last_result = {}
 	message = "처음부터 다시 시작해요."
 	SaveService.save_progress(progress)

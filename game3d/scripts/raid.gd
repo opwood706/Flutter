@@ -37,6 +37,7 @@ func _ready() -> void:
 	Nav.build()
 	if progress == null:
 		progress = GameProgress.new()
+	Sounds.apply(progress)
 	player = Player3D.new()
 	player.raid = self
 	player.weapon_id = progress.equipped_weapon
@@ -164,6 +165,7 @@ func interact() -> void:
 	if taken > 0 or swapped > 0:
 		var after: Array = crate.items.duplicate() if is_instance_valid(crate) else []
 		_show_picked(crate.position, before, after)
+		Sounds.play(Sounds.PICKUP, 0.6)
 		if game:
 			game.update_raid_items(player.bag.size())
 		if swapped > 0:
@@ -229,6 +231,7 @@ func _check_time_warning() -> void:
 		warnings_given += 1
 		if time_left <= 0:
 			return
+		Sounds.play(Sounds.WARNING, 0.7 if mark <= 10 else 0.5)
 		message.emit("1분 남았어요" if mark >= 60 else "%d초! 탈출구로!" % mark, 2.0 if mark >= 60 else 2.5)
 
 
@@ -246,6 +249,7 @@ func finish(survived: bool, reason: String) -> void:
 	}
 	player.set_physics_process(false)
 	player.model.walk = 0
+	Sounds.play(Sounds.EXTRACT if survived else Sounds.FAIL, 0.7)
 	finished.emit(last_result)
 
 

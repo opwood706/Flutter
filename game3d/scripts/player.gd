@@ -111,6 +111,7 @@ func tick(delta: float) -> void:
 		if _reload_left <= 0:
 			_reload_left = 0
 			mag = weapon["mag"]
+			Sounds.play(Sounds.RELOAD, 0.6)
 
 	var dir := move_input if move_input != Vector2.ZERO else _key_move
 	if dir.length() > 1.0:
@@ -168,6 +169,7 @@ func try_fire() -> bool:
 	mag -= 1
 	_fire_cd = weapon["fire_interval"]
 	_muzzle.light_energy = 3.0
+	Sounds.play(Sounds.SHOOT, 0.5)
 	var spread: float = deg_to_rad(weapon["spread_deg"])
 	var base := atan2(facing.z, facing.x)
 	var muzzle_pos := position + facing * 0.55 + Vector3(-facing.z, 0, facing.x) * 0.2
@@ -192,6 +194,7 @@ func dodge() -> void:
 	_dodge_dir = _last_move.normalized() if _last_move.length() > 0.1 else facing
 	_dodge_left = GameData.DODGE_TIME
 	_dodge_cd = GameData.DODGE_COOLDOWN
+	Sounds.play(Sounds.DODGE, 0.5)
 
 
 func take_damage(amount: int) -> void:
@@ -199,6 +202,7 @@ func take_damage(amount: int) -> void:
 		return  # 구르는 동안은 무적
 	hp = maxi(hp - amount, 0)
 	_hurt = 0.15
+	Sounds.play(Sounds.HURT, 0.8)
 	_set_flash(true)
 	if hp == 0:
 		alive = false
@@ -234,6 +238,7 @@ func use_heal() -> bool:
 		return false
 	heals -= 1
 	hp = mini(hp + GameData.HEAL_AMOUNT, max_hp)
+	Sounds.play(Sounds.HEAL, 0.7)
 	return true
 
 

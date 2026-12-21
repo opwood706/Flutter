@@ -10,6 +10,7 @@ var dog: DogModel
 var _ui: Control
 var _list: VBoxContainer
 var _msg: Label
+var _help: PanelContainer
 
 
 func _ready() -> void:
@@ -131,6 +132,47 @@ func _build_ui() -> void:
 	var title := _text(_ui, "털뭉치 탐험대 은신처", 30, Color.WHITE)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.position = Vector2(24, 18)
+	_build_help()
+
+
+## 도움말 창: 조작, 규칙, 잃는 것과 남는 것, 화면 표시.
+func _build_help() -> void:
+	_help = PanelContainer.new()
+	_help.anchor_right = 1.0
+	_help.anchor_bottom = 1.0
+	_help.offset_left = 60
+	_help.offset_right = -60
+	_help.offset_top = 40
+	_help.offset_bottom = -40
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.1, 0.14, 0.97)
+	sb.set_corner_radius_all(18)
+	sb.set_content_margin_all(24)
+	_help.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_help.add_child(col)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 6)
+	scroll.add_child(body)
+	_text(body, "도움말", 30, GOLD)
+	for sec in HelpData.sections():
+		_text(body, sec[0], 22, Color(0.6, 0.85, 1))
+		for line in sec[1]:
+			_text(body, "· " + line, 18)
+	var close := Button.new()
+	close.text = "닫기"
+	close.add_theme_font_size_override("font_size", 22)
+	close.custom_minimum_size = Vector2(0, 56)
+	close.pressed.connect(func(): _help.visible = false)
+	col.add_child(close)
+	_help.visible = false
+	_ui.add_child(_help)
 
 
 func _text(parent: Node, t: String, size: int, color := Color.WHITE) -> Label:
@@ -219,5 +261,6 @@ func refresh() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	_list.add_child(bottom)
 	_button(bottom, p.sound_label(), 18, func(): game.toggle_sound()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(bottom, "도움말", 18, func(): _help.visible = true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(bottom, "처음부터", 18, func(): game.reset_save()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg.text = game.message

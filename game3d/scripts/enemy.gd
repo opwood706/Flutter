@@ -183,6 +183,7 @@ func _act_ranged(to_target: Vector3, dist: float, can_see: bool) -> Vector3:
 		v = Vector3(dir.z, 0, -dir.x) * data["speed"] * 0.5 * _strafe
 	if can_see and _attack_cd <= 0:
 		_attack_cd = data["attack_interval"]
+		Sounds.play(Sounds.ENEMY_SHOOT, 0.35)
 		raid.spawn_bullet(position + dir * (radius + 0.1), dir, data["bullet_speed"], data["damage"],
 				data["sight"] + 1.0, false)
 	return v
@@ -214,6 +215,8 @@ func take_damage(amount: int, from := Vector3.ZERO) -> void:
 		return
 	hp -= amount
 	_hit_flash = 0.1
+	if amount > 0:
+		Sounds.play(Sounds.HIT, 0.45)
 	if _alert <= 0 and _last_seen == null:
 		_spot_flash = 0.8
 	if from.length() > 0:
@@ -223,6 +226,7 @@ func take_damage(amount: int, from := Vector3.ZERO) -> void:
 		_last_seen = raid.player.position
 	if hp <= 0:
 		dead = true
+		Sounds.play(Sounds.ENEMY_DOWN, 0.6)
 		_mark.text = ""
 		_set_flash(false)
 		collision_layer = 0

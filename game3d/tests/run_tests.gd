@@ -31,7 +31,9 @@ func _run() -> void:
 	_test_progress_rules()
 	_test_save_is_safe()
 	await _test_game_flow()
+	_test_help_and_sounds()
 	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
+	Sounds.clear()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -300,7 +302,10 @@ func _test_game_flow() -> void:
 	var game: Node = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	_check(game._screen is Hideout, "처음 켜면 은신처가 나온다")
+	_check(game._screen is TitleScreen, "처음 켜면 제목 화면이 나온다")
+	game.show_hideout()
+	await process_frame
+	_check(game._screen is Hideout, "시작하면 은신처가 나온다")
 	game.start_raid()
 	await process_frame
 	_check(game.progress.active_raid_items == 0, "탐험을 떠나면 판 도중이라고 저장한다")
@@ -328,3 +333,28 @@ func _test_game_flow() -> void:
 			"판 도중 앱이 꺼지면 다음에 켤 때 실패로 처리한다")
 	game2.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path))
+
+
+func _test_help_and_sounds() -> void:
+	var secs: Array = HelpData.sections()
+	var text := ""
+	for sec in secs:
+		text += " ".join(sec[1])
+	_check(secs.size() == 4 and "5분" in text and "30" in text and "3초" in text, "도움말 숫자를 게임 설정에서 읽는다")
+	var ok := true
+	for name in Sounds.ALL:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % name):
+			ok = false
+	_check(ok and Sounds.ALL.size() == 12, "효과음 12개가 모두 있다")
+	_check(Sounds.played.has(Sounds.SHOOT) and Sounds.played.has(Sounds.PICKUP)
+			or Sounds.played.has(Sounds.FAIL), "쏘기·줍기·판 끝에 소리를 낸다")
+	var p := GameProgress.new()
+	p.sound_level = 0
+	Sounds.apply(p)
+	_check(is_equal_approx(Sounds.volume_scale, 0.5), "소리 작게면 크기 0.5배")
+	p.sound_on = false
+	Sounds.apply(p)
+	_check(not Sounds.enabled, "소리 끔이면 아무 소리도 안 낸다")
+	p.sound_on = true
+	p.sound_level = 1
+	Sounds.apply(p)
