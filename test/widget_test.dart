@@ -7,13 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hello_world/game/models/game_data.dart';
 import 'package:hello_world/game/models/game_progress.dart';
 import 'package:hello_world/game/pages/game_page.dart';
+import 'package:hello_world/game/pages/help_page.dart';
 import 'package:hello_world/game/raid/collision.dart';
+import 'package:hello_world/game/raid/draw_utils.dart';
 import 'package:hello_world/game/raid/effects.dart';
 import 'package:hello_world/game/raid/hud_controls.dart';
 import 'package:hello_world/game/raid/loot_crate.dart';
 import 'package:hello_world/game/raid/map_data.dart';
 import 'package:hello_world/game/raid/pathfinding.dart';
 import 'package:hello_world/game/raid/raid_game.dart';
+import 'package:hello_world/game/raid/raid_hud.dart';
 import 'package:hello_world/game/raid/tutorial.dart';
 import 'package:hello_world/game/services/save_service.dart';
 import 'package:hello_world/game/services/sound_service.dart';
@@ -58,7 +61,7 @@ void main() {
     expect(game.timeLeft, lessThan(GameData.raidSeconds));
     expect(tester.takeException(), isNull);
 
-    // 왼쪽 아래를 손가락으로 끌면 너구리가 움직인다.
+    // 왼쪽 아래를 손가락으로 끌면 강아지가 움직인다.
     final start = game.player.position.clone();
     final gesture = await tester.startGesture(const Offset(150, 300));
     await gesture.moveBy(const Offset(60, 0));
@@ -76,8 +79,12 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
-    expect(find.textContaining('지난 탐험: 탈출 성공!'), findsOneWidget);
-    expect(find.textContaining('황금 도토리'), findsOneWidget);
+    expect(find.textContaining('지난 탐험: 탈출 성공! 새 기록!'), findsOneWidget);
+    expect(find.textContaining('최고 기록: 한 판 최고 150코인'), findsOneWidget);
+    expect(find.textContaining('황금 도토리 ×1'), findsOneWidget); // 보관함
+    expect(find.text('가장 값진 것: 황금 도토리 (150코인)'), findsOneWidget);
+    expect(find.textContaining('물리친 적'), findsOneWidget);
+    expect(find.textContaining('물건 1개 150코인'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -196,7 +203,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     final game = _raidGame(tester);
 
-    // 다른 적은 치우고 들쥐 하나만 건물 왼쪽에, 너구리는 오른쪽에 둔다.
+    // 다른 적은 치우고 들쥐 하나만 건물 왼쪽에, 강아지는 오른쪽에 둔다.
     final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
     for (final e in [...game.enemies]) {
       if (!identical(e, rat)) {
@@ -208,7 +215,7 @@ void main() {
     rat.position.setValues(250, 450);
     game.player.position.setValues(770, 450);
     game.player.hp = 9999;
-    rat.takeDamage(0); // 맞아서 너구리 쪽을 안다.
+    rat.takeDamage(0); // 맞아서 강아지 쪽을 안다.
 
     final before = rat.position.distanceTo(game.player.position);
     for (var i = 0; i < 480; i++) {
@@ -288,23 +295,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('은신처 소리 버튼은 켬·끔을 바꾸고 저장한다', (tester) async {
+  testWidgets('은신처 소리 버튼은 작게·보통·크게·끔을 돌아가며 바꾸고 저장한다', (tester) async {
     useGalaxyS21Landscape(tester);
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
-    expect(find.text('소리 켬'), findsOneWidget);
+    expect(find.text('소리 보통'), findsOneWidget);
     expect(GameSounds.enabled, isTrue);
-    await tester.tap(find.text('소리 켬'));
+    expect(GameSounds.volumeScale, 1.0);
+    await tester.tap(find.text('소리 보통'));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 크게'), findsOneWidget);
+    expect(GameSounds.volumeScale, greaterThan(1.0));
+    expect(GameSounds.scaled(0.9), lessThanOrEqualTo(1.0));
+    await tester.tap(find.text('소리 크게'));
     await tester.pumpAndSettle();
     expect(find.text('소리 끔'), findsOneWidget);
     expect(GameSounds.enabled, isFalse);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(prefs.getString('animal_party_save')!) as Map;
     expect(saved['sound_on'], isFalse);
-    // 다시 켜 둔다(다른 테스트에 영향 없게).
     await tester.tap(find.text('소리 끔'));
     await tester.pumpAndSettle();
+    expect(find.text('소리 작게'), findsOneWidget);
     expect(GameSounds.enabled, isTrue);
+    expect(GameSounds.volumeScale, lessThan(1.0));
+    // 보통으로 돌려 둔다(다른 테스트에 영향 없게).
+    await tester.tap(find.text('소리 작게'));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 보통'), findsOneWidget);
+    expect(GameSounds.volumeScale, 1.0);
+    final back = jsonDecode(prefs.getString('animal_party_save')!) as Map;
+    expect(back['sound_level'], 1);
   });
 
   testWidgets('은신처 만든 이 버튼으로 크레딧과 라이선스 화면이 열린다', (tester) async {
@@ -314,7 +335,7 @@ void main() {
     await tester.tap(find.text('만든 이'));
     await tester.pumpAndSettle();
     expect(find.text('직접 만든 것'), findsOneWidget);
-    expect(find.text('효과음 11개'), findsOneWidget);
+    expect(find.text('효과음 12개'), findsOneWidget);
     await tester.tap(find.text('오픈소스 라이선스 전문 보기'));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
@@ -386,7 +407,7 @@ void main() {
     expect(stick.value.isZero(), isTrue);
   });
 
-  testWidgets('너구리는 걸을 때만 통통 뛰고 멈추면 가라앉는다', (tester) async {
+  testWidgets('강아지는 걸을 때만 통통 뛰고 멈추면 가라앉는다', (tester) async {
     useGalaxyS21Landscape(tester);
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
@@ -481,6 +502,211 @@ void main() {
     );
     expect(find.text('초당 피해 33 · 탄창 4 · 멀리'), findsOneWidget); // 저격총
     expect(tester.takeException(), isNull);
+  });
+
+  test('최고 기록은 더 좋을 때만 바뀌고 저장했다 읽어도 남는다', () {
+    final p = GameProgress();
+    expect(p.recordEscape(haulValue: 120, seconds: 200), isTrue);
+    expect(p.recordEscape(haulValue: 80, seconds: 250), isFalse);
+    expect(p.recordEscape(haulValue: 90, seconds: 150), isTrue); // 더 빠름
+    expect(p.bestHaulValue, 120);
+    expect(p.fastestEscapeSeconds, 150);
+    final back = GameProgress.fromJson(
+        jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.bestHaulValue, 120);
+    expect(back.fastestEscapeSeconds, 150);
+    // 옛 저장(기록 칸 없음)은 기록 없음으로 읽힌다.
+    final old = GameProgress.fromJson({'version': 1, 'coins': 10});
+    expect(old.bestHaulValue, 0);
+    expect(old.fastestEscapeSeconds, 0);
+  });
+
+  testWidgets('남은 시간 1분·30초·10초에 한 번씩만 알린다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    expect(game.warningsGiven, 0);
+    game.timeLeft = 60.02;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.warningsGiven, 1);
+    game.timeLeft = 29.99; // 한 프레임에 30초를 넘어도 한 번만
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.warningsGiven, 2);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.warningsGiven, 2);
+    expect(RaidHud.timerColor(90), const Color(0xFFFFFFFF));
+    expect(RaidHud.timerColor(45), isNot(RaidHud.timerColor(90)));
+    expect(RaidHud.timerColor(20), isNot(RaidHud.timerColor(45)));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('가방이 가득 차면 상자 앞 줍기 버튼이 "가득"으로 바뀐다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final crate = game.crates.firstWhere((c) => !c.isDrop);
+    crate.items
+      ..clear()
+      ..add('scrap');
+    game.player.position.setFrom(crate.position + Vector2(0, 20));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.hud.interactButton.visible, isTrue);
+    expect(game.hud.interactButton.label, '줍기');
+    while (!game.player.isBagFull) {
+      game.player.addToBag('cloth');
+    }
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.hud.interactButton.label, '가득');
+    // 주스는 가방 칸을 쓰지 않으니, 주스가 든 상자는 가득 차도 주울 수 있다.
+    crate.items.add(GameData.healId);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '줍기');
+    crate.items.remove(GameData.healId);
+
+    // 상자에 가방의 가장 싼 물건보다 값진 것이 있으면 "바꾸기"가 되고, 누르면 바꿔 담는다.
+    crate.items.add('gold_acorn');
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '바꾸기');
+    final slots = game.player.bag.length;
+    game.interact();
+    expect(game.player.bag.length, slots);
+    expect(game.player.bag, contains('gold_acorn'));
+    expect(crate.items, isNot(contains('gold_acorn')));
+    expect(crate.items.where((id) => id == 'cloth').length, 1); // 헝겊 하나를 내려놓음
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.hud.interactButton.label, '가득'); // 남은 건 고철(5)과 헝겊(6)뿐
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('적은 발견하면 "!", 놓치고 찾으러 가면 "?"를 머리 위에 띄운다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final rat = game.enemies.firstWhere((e) => e.kind == 'rat');
+    expect(rat.mark, isNull);
+    // 적 자리는 판마다 달라지므로, 벽이 없는 큰길 위로 옮겨 놓고 본다.
+    rat.position.setValues(1400, 750);
+    game.player.position.setValues(1470, 750);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(rat.mark, '!');
+    // 멀리 사라지면 3초 동안 쫓다가, 마지막으로 본 곳을 찾으러 가며 "?".
+    game.player.position.setFrom(rat.position + Vector2(0, 1400));
+    var sawQuestion = false;
+    for (var i = 0; i < 260 && !sawQuestion; i++) {
+      game.player.hp = game.player.maxHp; // 다른 적에게 쓰러지지 않게
+      await tester.pump(const Duration(milliseconds: 16));
+      sawQuestion = rat.mark == '?';
+    }
+    expect(sawQuestion, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('작은 지도는 오른쪽 위에서 일시정지 버튼과 겹치지 않고 내 위치를 따라간다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('탐험 출발!'));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = _raidGame(tester);
+    final hud = game.hud;
+    final mini = hud.minimap;
+    // 화면 좌표로 바꿔 일시정지 버튼(오른쪽 위 8 + 48)과 겹치지 않는지 본다.
+    final screenRight = mini.rect.right * hud.uiScale;
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(screenRight, lessThan(screenWidth - 8 - 48));
+    expect(mini.rect.left, greaterThan(hud.virtualSize.x / 2));
+    // 맵 모서리는 지도 모서리로, 맵 가운데는 지도 가운데로.
+    expect(mini.toMini(Vector2.zero()), mini.rect.topLeft);
+    expect((mini.toMini(MapData.size) - mini.rect.bottomRight).distance,
+        lessThan(0.001));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('흐려지거나 커졌다 작아지는 글자도 글씨 캐시를 끝없이 늘리지 않는다', () {
+    clearTextCache();
+    // 시계 맥박(크기)과 흐려지는 글자(투명도)를 한 판 길이만큼 흉내 낸다.
+    for (var frame = 0; frame < 18000; frame++) {
+      final t = frame / 60;
+      textPaint(30 + 6 * (t - t.floor()), const Color(0xFFFF6666));
+      textPaint(16, Color.fromRGBO(255, 199, 77, (frame % 60) / 60));
+    }
+    expect(textCacheSize, lessThanOrEqualTo(textCacheLimit));
+    expect(textCacheSize, lessThan(64)); // 13가지 크기 + 16가지 투명도 정도
+  });
+
+  test('판마다 적 자리가 달라져도 건물 안이나 출발점 가까이에는 안 생긴다', () {
+    for (final spot in [
+      ...MapData.spareEnemySpots,
+      for (final (_, p) in MapData.enemySpawns) p,
+    ]) {
+      for (final b in MapData.buildings) {
+        expect(b.inflate(24).contains(Offset(spot.x, spot.y)), isFalse,
+            reason: '$spot 가 건물 $b 안');
+      }
+      expect(spot.distanceTo(MapData.playerStart), greaterThan(450),
+          reason: '$spot 가 출발점에 너무 가까움');
+      expect(spot.x > 0 && spot.x < MapData.size.x, isTrue);
+      expect(spot.y > 0 && spot.y < MapData.size.y, isTrue);
+    }
+    final layouts = <String>{};
+    for (var seed = 0; seed < 20; seed++) {
+      final spawns = MapData.rollEnemySpawns(Random(seed));
+      expect(spawns.length, MapData.enemySpawns.length);
+      final hound = spawns.firstWhere((s) => s.$1 == 'hound');
+      final fixed = MapData.enemySpawns.firstWhere((s) => s.$1 == 'hound');
+      expect(hound.$2, fixed.$2); // 경비대장은 늘 창고 앞
+      final keys = spawns.map((s) => '${s.$2.x},${s.$2.y}').toSet();
+      expect(keys.length, spawns.length); // 같은 자리에 둘이 서지 않음
+      layouts.add(keys.join('|'));
+    }
+    expect(layouts.length, greaterThan(10)); // 판마다 꽤 다르다
+  });
+
+  testWidgets('은신처 도움말 버튼으로 조작과 규칙을 다시 볼 수 있다', (tester) async {
+    useGalaxyS21Landscape(tester);
+    await tester.pumpWidget(const MaterialApp(home: GamePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('도움말'));
+    await tester.pumpAndSettle();
+    for (final s in HelpPage.sections) {
+      expect(find.text(s.$1), findsOneWidget);
+    }
+    // 숫자는 게임 설정에서 읽는다.
+    expect(find.textContaining('한 판은 5분'), findsOneWidget);
+    expect(find.textContaining('1분·30초·10초'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('털뭉치 탐험대 은신처'), findsOneWidget);
   });
 
   test('효과음 파일이 모두 있다', () {

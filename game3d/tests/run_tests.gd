@@ -1,0 +1,330 @@
+extends SceneTree
+## 3D 판 자동 시험. 실행: godot --headless --fixed-fps 60 --path game3d -s tests/run_tests.gd
+## 실패가 있으면 종료 코드 1.
+
+var _fails := 0
+var _passes := 0
+var raid: Node3D
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _test_nav_goes_around_building()
+	await _test_pistol_kills_rat()
+	await _test_rat_chases_and_bites()
+	await _test_magpie_shoots()
+	await _test_rat_goes_around_building()
+	await _test_dodge_is_invulnerable()
+	await _test_bullet_stops_at_building()
+	await _test_cutaway_when_behind_building()
+	await _test_pick_up_crate()
+	await _test_full_bag_swaps_better()
+	await _test_juice_limit_and_heal()
+	await _test_time_out_loses_bag()
+	await _test_extract_keeps_bag()
+	await _test_enemies_drop_sacks()
+	await _test_touch_sticks()
+	await _test_touch_buttons_and_result()
+	_test_progress_rules()
+	_test_save_is_safe()
+	await _test_game_flow()
+	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(ok: bool, name: String) -> void:
+	if ok:
+		_passes += 1
+		print("  통과  ", name)
+	else:
+		_fails += 1
+		print("  실패  ", name)
+
+
+func _fresh(player_px: Vector2, crates := true) -> void:
+	if raid:
+		raid.queue_free()
+		await process_frame
+	raid = load("res://raid.tscn").instantiate()
+	raid.spawn_default_enemies = false
+	raid.spawn_default_crates = crates
+	root.add_child(raid)
+	raid.player.position = MapData.to3d(player_px)
+	await physics_frame
+	await physics_frame
+
+
+func _wait(seconds: float) -> void:
+	for i in int(seconds * 60):
+		await physics_frame
+
+
+func _test_nav_goes_around_building() -> void:
+	await _fresh(Vector2(150, 1100))
+	# 건물(1000,850)-(1380,1150) 위쪽 길에서 아래쪽 길로
+	var a := MapData.to3d(Vector2(1190, 760))
+	var b := MapData.to3d(Vector2(1190, 1450))
+	var path: PackedVector3Array = Nav.find_path(a, b)
+	var ok := path.size() > 3
+	for p in path:
+		if Nav.is_blocked(p):
+			ok = false
+	_check(ok, "길 찾기는 건물을 돌아간다")
+
+
+func _test_pistol_kills_rat() -> void:
+	await _fresh(Vector2(1050, 750))
+	var rat: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(1350, 750)))
+	rat.set_physics_process(false)
+	raid.player.aim_input = Vector2(1, 0)
+	var mag_at_kill := -1
+	for i in 120:
+		await physics_frame
+		if rat.dead:
+			mag_at_kill = raid.player.mag
+			raid.player.aim_input = Vector2.ZERO
+			break
+	_check(rat.dead, "도토리 권총으로 들쥐(체력 30)를 쓰러뜨린다")
+	_check(raid.player.kills == 1, "쓰러뜨린 수가 1 늘어난다")
+	_check(mag_at_kill == 12 - 3, "12씩 세 발이면 쓰러진다")
+
+
+func _test_rat_chases_and_bites() -> void:
+	await _fresh(Vector2(1050, 750))
+	raid.player.set_physics_process(false)
+	var rat: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(1300, 750)))
+	var start: float = rat.position.distance_to(raid.player.position)
+	await _wait(3.0)
+	var now: float = rat.position.distance_to(raid.player.position)
+	_check(now < start - 1.0, "들쥐가 강아지를 보면 쫓아온다")
+	_check(raid.player.hp < 100, "들쥐가 닿으면 물어서 체력이 준다")
+
+
+func _test_rat_goes_around_building() -> void:
+	await _fresh(Vector2(1190, 1450))
+	raid.player.set_physics_process(false)
+	# 들쥐는 건물 건너편(위쪽 길)에 있고, 강아지를 마지막으로 본 곳을 안다
+	var rat: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(1190, 760)))
+	rat._last_seen = raid.player.position
+	rat._alert = 0.0
+	var start: float = rat.position.distance_to(raid.player.position)
+	await _wait(10.0)
+	var now: float = rat.position.distance_to(raid.player.position)
+	print("    (처음 %.1fm → 10초 뒤 %.1fm, 위치 %s)" % [start, now, rat.position])
+	_check(now < 2.5, "들쥐가 건물을 돌아서 찾아온다")
+
+
+func _test_magpie_shoots() -> void:
+	await _fresh(Vector2(1050, 750))
+	raid.player.set_physics_process(false)
+	raid.spawn_enemy("magpie", MapData.to3d(Vector2(1400, 750)))
+	await _wait(4.0)
+	_check(raid.player.hp < 100, "까치가 거리를 두고 쏴서 맞힌다")
+
+
+func _test_dodge_is_invulnerable() -> void:
+	await _fresh(Vector2(1050, 750))
+	raid.player.dodge()
+	raid.player.take_damage(10)
+	_check(raid.player.hp == 100, "구르는 동안에는 다치지 않는다")
+	await _wait(0.5)
+	raid.player.take_damage(10)
+	_check(raid.player.hp == 90, "구르기가 끝나면 다친다")
+
+
+func _test_bullet_stops_at_building() -> void:
+	await _fresh(Vector2(1190, 780))
+	# 바로 아래(남쪽)는 건물(1000,850)
+	var b: Node = raid.spawn_bullet(raid.player.position, Vector3(0, 0, 1), 7.0, 10, 5.0, true)
+	await _wait(0.4)
+	_check(not is_instance_valid(b), "총알은 건물 벽에서 멈춘다")
+
+
+func _test_cutaway_when_behind_building() -> void:
+	await _fresh(Vector2(1190, 820))
+	await process_frame
+	var hidden := false
+	for bd in WorldBuilder.buildings:
+		var r: Rect2 = bd["rect"]
+		if r.has_point(Vector2(11.9, 10.0)):
+			hidden = not (bd["full"] as Node3D).visible
+	_check(hidden, "강아지를 가리는 건물은 지붕을 걷는다")
+
+
+func _items(ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	for id in ids:
+		out.append(id)
+	return out
+
+
+func _test_pick_up_crate() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["can", "gear"]), false, false)
+	await physics_frame
+	_check(raid.near_crate == c and c.highlighted, "가까운 상자에 노란 고리가 뜬다")
+	raid.interact()
+	_check(raid.player.bag.size() == 2 and not c.has_items(), "상자의 물건을 가방에 담는다")
+	var labels := 0
+	for n in raid.get_children():
+		if n is Label3D:
+			labels += 1
+	_check(labels == 2, "주운 물건 이름이 위로 떠오른다")
+
+
+func _test_full_bag_swaps_better() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	for i in 6:
+		raid.player.bag.append("scrap")
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["gold_acorn", "cloth"]), false, false)
+	await physics_frame
+	raid.interact()
+	_check(raid.player.bag.has("gold_acorn") and raid.player.bag.has("cloth")
+			and raid.player.bag.size() == 6, "가방이 차면 더 값진 것과 바꿔 담는다")
+	_check(c.items.count("scrap") == 2, "바꾼 고철은 상자에 남는다")
+
+
+func _test_juice_limit_and_heal() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["berry_juice", "berry_juice", "berry_juice"]), false, false)
+	await physics_frame
+	raid.interact()
+	_check(raid.player.heals == 3 and c.items.size() == 1, "주스는 3개까지만 든다")
+	raid.player.hp = 50
+	raid.use_heal()
+	_check(raid.player.hp == 80 and raid.player.heals == 2, "주스를 마시면 체력 30이 찬다")
+
+
+func _test_time_out_loses_bag() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	raid.player.bag.append("radio")
+	raid.time_left = 0.05
+	await _wait(0.2)
+	var r: Dictionary = raid.last_result
+	_check(raid.ended and r.get("reason") == "시간 초과" and r.get("lost") == 1
+			and (r.get("items") as Array).is_empty(), "시간이 다 되면 가방을 잃는다")
+
+
+func _test_extract_keeps_bag() -> void:
+	await _fresh(Vector2(3050, 150), false)
+	raid.player.bag.append("honey")
+	await _wait(2.0)
+	_check(not raid.ended and raid.extract_progress > 1.5, "탈출 지점에 서 있으면 3초를 센다")
+	await _wait(1.3)
+	var r: Dictionary = raid.last_result
+	_check(raid.ended and r.get("survived") == true and (r.get("items") as Array) == ["honey"],
+			"3초 버티면 탈출하고 가방을 가져간다")
+
+
+func _test_enemies_drop_sacks() -> void:
+	await _fresh(Vector2(150, 1100), false)
+	var before: int = raid.crates.size()
+	for i in 10:
+		var e: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(600 + i * 40, 1800)))
+		e.take_damage(999)
+	var drops := 0
+	for c in raid.crates:
+		if is_instance_valid(c) and c.is_drop:
+			drops += 1
+	_check(raid.crates.size() > before and drops > 0 and raid.player.kills == 10,
+			"쓰러진 적이 자루를 떨어뜨린다(60%)")
+
+
+func _test_touch_sticks() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var hud: Node = raid.hud
+	var size: Vector2 = hud._draw_layer.size
+	hud.touch_down(0, Vector2(200, size.y - 150))
+	hud.touch_move(0, Vector2(290, size.y - 150))
+	_check(raid.player.move_input.x > 0.9, "왼쪽 막대를 밀면 그쪽으로 걷는다")
+	var start: Vector3 = raid.player.position
+	await _wait(0.5)
+	_check(raid.player.position.x > start.x + 0.8, "막대 방향으로 실제로 움직인다")
+	hud.touch_up(0)
+	_check(raid.player.move_input == Vector2.ZERO, "손을 떼면 멈춘다")
+	var mag: int = raid.player.mag
+	hud.touch_down(1, Vector2(size.x - 330, size.y - 170))
+	hud.touch_move(1, Vector2(size.x - 330, size.y - 260))
+	await _wait(0.2)
+	_check(raid.player.mag < mag and raid.player.facing.z < -0.9, "오른쪽 막대를 밀면 그쪽으로 쏜다")
+	hud.touch_up(1)
+
+
+func _test_touch_buttons_and_result() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var hud: Node = raid.hud
+	var L: Dictionary = hud._layout()
+	raid.player.hp = 40
+	hud.touch_down(2, L["heal"])
+	hud.touch_up(2)
+	_check(raid.player.hp == 70, "주스 버튼을 누르면 마신다")
+	raid.player.take_damage(999)
+	await process_frame
+	_check(raid.ended and hud._result_panel.visible and "쓰러짐" in hud._result_label.text,
+			"쓰러지면 결과 창이 뜬다")
+
+
+func _test_progress_rules() -> void:
+	var p := GameProgress.new()
+	_check(p.max_hp == 100 and p.bag_slots == 6, "처음엔 체력 100, 가방 6칸")
+	_check(not p.is_weapon_unlocked("pinecone_shotgun"), "산탄총은 작업대를 올려야 쓴다")
+	p.upgrades["workbench"] = 1
+	_check(p.is_weapon_unlocked("pinecone_shotgun"), "작업대 2단계면 산탄총이 열린다")
+	_check(p.record_escape(100, 120) and not p.record_escape(50, 200), "새 기록일 때만 새 기록이라고 한다")
+
+
+func _test_save_is_safe() -> void:
+	var bad := {"coins": -5, "stash": {"scrap": 3, "nuke": 9, "can": -1}, "upgrades": {"bag": 99},
+		"equipped_weapon": "needle_rifle", "sound_level": 7, "active_raid_items": 2.0}
+	var p := GameProgress.from_dict(bad)
+	_check(p.coins == 0 and p.stash == {"scrap": 3} and p.upgrades["bag"] == 3, "망가진 저장 값을 걸러 낸다")
+	_check(p.equipped_weapon == GameData.DEFAULT_WEAPON and p.sound_level == 2 and p.active_raid_items == 2,
+			"잠긴 무기는 기본 무기로, 판 도중 표시는 그대로")
+	var again := GameProgress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
+	_check(again.to_dict() == p.to_dict(), "저장했다 불러오면 그대로다")
+
+
+func _test_game_flow() -> void:
+	if raid:
+		raid.queue_free()
+		raid = null
+	SaveService.path = "user://test_save.json"
+	if FileAccess.file_exists(SaveService.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path))
+	var game: Node = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	_check(game._screen is Hideout, "처음 켜면 은신처가 나온다")
+	game.start_raid()
+	await process_frame
+	_check(game.progress.active_raid_items == 0, "탐험을 떠나면 판 도중이라고 저장한다")
+	var r: Node = game._screen
+	r.player.bag.append("gold_acorn")
+	r.finish(true, "탈출 성공")
+	game.finish_raid(r.last_result)
+	await process_frame
+	_check(game.progress.stash.get("gold_acorn") == 1 and game.progress.active_raid_items == null,
+			"탈출하면 물건이 보관함에 들어간다")
+	game.sell_all()
+	_check(game.progress.coins == 150 and game.progress.stash.is_empty(), "모두 팔면 코인이 된다")
+	game.try_upgrade("bed")
+	_check(game.progress.coins == 100 and game.progress.max_hp == 120, "침낭을 올리면 최대 체력이 는다")
+	# 판 도중 앱이 꺼진 경우
+	game.start_raid()
+	game.update_raid_items(3)
+	await process_frame
+	game.queue_free()
+	await process_frame
+	var game2: Node = load("res://main.tscn").instantiate()
+	root.add_child(game2)
+	await process_frame
+	_check(game2.last_result.get("reason") == "탐험 도중 앱이 꺼짐" and game2.last_result.get("lost") == 3,
+			"판 도중 앱이 꺼지면 다음에 켤 때 실패로 처리한다")
+	game2.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path))

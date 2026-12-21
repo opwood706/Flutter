@@ -1,0 +1,65 @@
+class_name MapData
+## 첫 맵 "버려진 강변 마을". Flutter 판 lib/game/raid/map_data.dart 의 숫자를 그대로 옮기고
+## 2D 픽셀을 3D 미터로 바꾼다(100픽셀 = 1미터, 2D의 y는 3D의 z).
+
+const PX := 100.0
+
+const SIZE := Vector2(3200, 2200)
+const PLAYER_START := Vector2(150, 1100)
+const EXTRACTS := [Vector2(3050, 150), Vector2(3050, 2050)]
+
+const BUILDINGS := [
+	Rect2(300, 300, 420, 300),
+	Rect2(900, 250, 360, 260),
+	Rect2(1500, 300, 500, 300),
+	Rect2(2300, 250, 520, 380),
+	Rect2(350, 900, 300, 420),
+	Rect2(1000, 850, 380, 300),
+	Rect2(1700, 900, 300, 300),
+	Rect2(2300, 1000, 450, 300),
+	Rect2(400, 1600, 500, 300),
+	Rect2(1200, 1550, 420, 360),
+	Rect2(2000, 1600, 380, 320),
+]
+
+const ROADS := [
+	Rect2(0, 690, 3200, 120),
+	Rect2(0, 1390, 3200, 120),
+	Rect2(820, 0, 110, 2200),
+	Rect2(2120, 0, 110, 2200),
+]
+
+## [위치, 귀한 상자인지]
+const CRATES := [
+	[Vector2(760, 400), false], [Vector2(250, 650), false], [Vector2(1300, 560), false],
+	[Vector2(1450, 650), false], [Vector2(2100, 450), false], [Vector2(2250, 700), false],
+	[Vector2(2880, 500), false], [Vector2(2480, 700), true], [Vector2(2560, 700), true],
+	[Vector2(2640, 700), true], [Vector2(700, 1000), false], [Vector2(900, 1250), false],
+	[Vector2(1420, 900), false], [Vector2(1650, 1250), false], [Vector2(2100, 1100), false],
+	[Vector2(2800, 1350), false], [Vector2(300, 1450), false], [Vector2(950, 1500), false],
+	[Vector2(1100, 2000), false], [Vector2(1700, 1700), false], [Vector2(2500, 1700), false],
+	[Vector2(2700, 2000), false],
+]
+
+## [적 종류, 위치]
+const ENEMY_SPAWNS := [
+	["rat", Vector2(1200, 750)], ["rat", Vector2(600, 760)], ["rat", Vector2(2000, 760)],
+	["rat", Vector2(1500, 1400)], ["rat", Vector2(800, 1450)], ["rat", Vector2(2200, 1450)],
+	["rat", Vector2(2800, 1600)], ["rat", Vector2(1800, 2050)],
+	["magpie", Vector2(1350, 200)], ["magpie", Vector2(2950, 900)],
+	["magpie", Vector2(300, 2050)], ["magpie", Vector2(2600, 1450)],
+	["hound", Vector2(2560, 780)],
+]
+
+
+## 2D 픽셀 좌표를 땅 위 3D 좌표(미터)로.
+static func to3d(p: Vector2, y := 0.0) -> Vector3:
+	return Vector3(p.x / PX, y, p.y / PX)
+
+
+static func rect_center3d(r: Rect2, y := 0.0) -> Vector3:
+	return to3d(r.get_center(), y)
+
+
+static func rect_size_m(r: Rect2) -> Vector2:
+	return r.size / PX

@@ -13,7 +13,7 @@ class CreditsPage extends StatelessWidget {
     ('게임 기획·코드', '이 프로젝트에서 직접 만듦'),
     ('캐릭터·맵 그림', '코드로 그린 도형'),
     ('앱 아이콘·스토어 그림', '직접 그림 (tools/make_icon.py, tools/make_store_art.py)'),
-    ('효과음 11개', '직접 만듦 (tools/make_sounds.py)'),
+    ('효과음 12개', '직접 만듦 (tools/make_sounds.py)'),
   ];
 
   static const engines = <(String, String)>[

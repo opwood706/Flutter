@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flame/components.dart';
@@ -77,4 +78,30 @@ class MapData {
     ('magpie', Vector2(2600, 1450)),
     ('hound', Vector2(2560, 780)),
   ];
+
+  /// 판마다 적 자리를 조금씩 바꾸려고 쓰는 빈 자리(길과 빈터).
+  static final spareEnemySpots = [
+    Vector2(1400, 750),
+    Vector2(2600, 760),
+    Vector2(870, 1100),
+    Vector2(2170, 500),
+    Vector2(2170, 2080),
+    Vector2(1650, 1450),
+    Vector2(870, 1950),
+    Vector2(2900, 1200),
+    Vector2(1800, 230),
+  ];
+
+  /// 이번 판의 적 배치. 경비대장은 늘 창고 앞에 두고,
+  /// 나머지는 반쯤 확률로 남는 빈 자리 하나로 옮긴다(같은 자리 두 번은 안 씀).
+  static List<(String, Vector2)> rollEnemySpawns(Random rng) {
+    final spares = List.of(spareEnemySpots)..shuffle(rng);
+    return [
+      for (final (kind, pos) in enemySpawns)
+        if (kind != 'hound' && spares.isNotEmpty && rng.nextBool())
+          (kind, spares.removeLast().clone())
+        else
+          (kind, pos.clone()),
+    ];
+  }
 }

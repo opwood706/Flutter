@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controllers/game_controller.dart';
 import '../models/game_data.dart';
 import 'credits_page.dart';
+import 'help_page.dart';
 
 /// 은신처: 보관함, 팔기, 시설 업그레이드, 무기 장착, 탐험 출발.
 /// 가로 휴대폰(세로 약 380)에 맞춰 두 칸으로 나눈다.
@@ -88,7 +89,7 @@ class HideoutPage extends StatelessWidget {
                 minimumSize: const Size(48, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: Text(p.soundOn ? '소리 켬' : '소리 끔'),
+              child: Text(p.soundLabel),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).push(
@@ -102,10 +103,22 @@ class HideoutPage extends StatelessWidget {
               ),
               child: const Text('만든 이'),
             ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const HelpPage()),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white70,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('도움말'),
+            ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(controller.resultText, style: _white),
+        _lastRaid(),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -153,6 +166,43 @@ class HideoutPage extends StatelessWidget {
                   ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// 지난 탐험 요약: 첫 줄(성공·실패), 숫자 한 줄, 가장 값진 물건.
+  Widget _lastRaid() {
+    final stats = controller.resultStats;
+    final best = controller.resultBestItem;
+    final record = controller.recordText;
+    final survived = controller.lastResult?.survived ?? true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          controller.resultText,
+          style: stats == null
+              ? _white
+              : TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: survived
+                      ? const Color(0xFF8FE3A8)
+                      : const Color(0xFFFF9A8A),
+                ),
+        ),
+        if (stats != null) Text(stats, style: _dim),
+        if (best != null)
+          Text(
+            '가장 값진 것: ${GameData.itemName(best)} '
+            '(${GameData.itemValue(best)}코인)',
+            style: TextStyle(
+              fontSize: 13,
+              color: GameData.rarityColors[GameData.items[best]!.rarity],
+            ),
+          ),
+        if (record != null)
+          Text(record, style: const TextStyle(fontSize: 13, color: _gold)),
       ],
     );
   }

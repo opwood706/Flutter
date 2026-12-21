@@ -242,6 +242,9 @@ class GameData {
   /// 판 설정
   static const raidSeconds = 300.0;
   static const extractSeconds = 3.0;
+
+  /// 남은 시간이 이 초 아래로 내려가는 순간 경고한다(큰 것부터).
+  static const timeWarnings = [60, 30, 10];
   static const enemyDropChance = 0.6;
 
   /// 적이 총알에 맞으면 이 속도(픽셀/초)로 뒤로 밀렸다가 금방 멈춘다.

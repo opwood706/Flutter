@@ -42,6 +42,12 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
   double _attackCd = 0;
   double _hitFlash = 0;
   double _alertTime = 0;
+  double _spotFlash = 0;
+
+  /// 머리 위 표시: 방금 발견하면 "!", 놓쳐서 찾으러 가는 중이면 "?".
+  String? get mark => _spotFlash > 0
+      ? '!'
+      : (_alertTime <= 0 && _lastSeen != null ? '?' : null);
   late double _strafeSign;
   bool dead = false;
 
@@ -62,7 +68,9 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     if (dead) return;
     _attackCd = max(_attackCd - dt, 0);
     _hitFlash = max(_hitFlash - dt, 0);
+    final wasHunting = _alertTime > 0 || _lastSeen != null;
     _alertTime = max(_alertTime - dt, 0);
+    _spotFlash = max(_spotFlash - dt, 0);
     _repathIn -= dt;
 
     final target = game.player;
@@ -75,6 +83,7 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
       if (dist <= data.sight &&
           Collision.lineOfSight(position, target.position)) {
         canSee = true;
+        if (!wasHunting) _spotFlash = 0.8;
         _alertTime = 3;
         _lastSeen = target.position.clone();
       }
@@ -234,6 +243,7 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
     if (dead) return;
     hp -= amount;
     _hitFlash = 0.1;
+    if (_alertTime <= 0 && _lastSeen == null) _spotFlash = 0.8;
     if (from != null && !from.isZero()) {
       knockback.setFrom(from.normalized() * GameData.enemyKnockback);
     }
@@ -299,6 +309,19 @@ class Enemy extends PositionComponent with HasGameReference<RaidGame> {
       canvas.drawRect(
         Rect.fromLTWH(-w / 2, -r - 12, w * hp / data.hp, 4),
         fill(const Color(0xFFE64D4D)),
+      );
+    }
+    final m = mark;
+    if (m != null) {
+      // "!"는 처음에 크게 튀어나왔다가 줄어든다.
+      final double size =
+          m == '!' ? 22 + 10 * max(0.0, _spotFlash - 0.5) : 20.0;
+      drawText(
+        canvas,
+        m,
+        Vector2(0, -r - 24),
+        size,
+        m == '!' ? const Color(0xFFFFD24D) : const Color(0xFFE6E6F0),
       );
     }
   }

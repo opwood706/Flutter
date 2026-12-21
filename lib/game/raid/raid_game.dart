@@ -50,6 +50,9 @@ class RaidGame extends FlameGame with KeyboardEvents {
   final Random _rng = Random();
 
   double timeLeft = GameData.raidSeconds;
+
+  /// 이미 알린 시간 경고 개수(GameData.timeWarnings 앞에서부터).
+  int warningsGiven = 0;
   double extractProgress = 0;
   final double extractTotal = GameData.extractSeconds;
   bool ended = false;
@@ -86,8 +89,8 @@ class RaidGame extends FlameGame with KeyboardEvents {
       bagSlots: bagSlots,
     );
     world.add(player);
-    for (final (kind, pos) in MapData.enemySpawns) {
-      final e = Enemy(kind: kind, pos: pos.clone());
+    for (final (kind, pos) in MapData.rollEnemySpawns(_rng)) {
+      final e = Enemy(kind: kind, pos: pos);
       enemies.add(e);
       world.add(e);
     }
@@ -163,6 +166,7 @@ class RaidGame extends FlameGame with KeyboardEvents {
       bagCount: player.bag.length,
     );
     timeLeft -= dt;
+    _checkTimeWarning();
     if (timeLeft <= 0) {
       timeLeft = 0;
       _finish(false, '시간 초과');
@@ -184,8 +188,22 @@ class RaidGame extends FlameGame with KeyboardEvents {
       _nearCrate?.highlighted = false;
       _nearCrate = best;
       _nearCrate?.highlighted = true;
+      // 가득 찬 채로 상자에 다가가면 누르기 전에 미리 알려 준다.
+      if (best != null &&
+          !best.hasRoomFor(player) &&
+          !best.canSwapBetter(player)) {
+        hud.showMessage('가방이 가득 찼어요', 1.5);
+      }
     }
     hud.setInteractVisible(_nearCrate != null);
+    final near = _nearCrate;
+    hud.setInteractMode(
+      near == null || near.hasRoomFor(player)
+          ? InteractMode.pick
+          : near.canSwapBetter(player)
+              ? InteractMode.swap
+              : InteractMode.full,
+    );
 
     var inZone = false;
     ExtractionZone? nearestZone;
@@ -288,11 +306,19 @@ class RaidGame extends FlameGame with KeyboardEvents {
     if (ended || crate == null) return;
     final before = List.of(crate.items);
     final taken = crate.takeItems(player);
-    if (taken > 0) {
+    final swapped = player.isBagFull ? crate.swapBetter(player) : 0;
+    if (taken > 0 || swapped > 0) {
       _showPicked(crate.position, before, crate.items);
       GameSounds.play(GameSounds.pickup, volume: 0.6);
       onBagChanged?.call(player.bag.length);
-      hud.showMessage('$taken개를 주웠어요', 1.5);
+      hud.showMessage(
+        swapped > 0
+            ? (taken > 0
+                ? '$taken개를 줍고 $swapped개를 더 값진 것으로 바꿨어요'
+                : '$swapped개를 더 값진 것으로 바꿔 담았어요')
+            : '$taken개를 주웠어요',
+        1.5,
+      );
     } else if (player.isBagFull) {
       hud.showMessage('가방이 가득 찼어요', 1.5);
     } else {
@@ -345,6 +371,20 @@ class RaidGame extends FlameGame with KeyboardEvents {
         drop.add(GameData.healId);
       }
       _spawnCrate(enemy.position.clone(), drop, false, true);
+    }
+  }
+
+  void _checkTimeWarning() {
+    const marks = GameData.timeWarnings;
+    while (warningsGiven < marks.length && timeLeft <= marks[warningsGiven]) {
+      final mark = marks[warningsGiven];
+      warningsGiven++;
+      if (timeLeft <= 0) return;
+      GameSounds.play(GameSounds.warning, volume: mark <= 10 ? 0.7 : 0.5);
+      hud.showMessage(
+        mark >= 60 ? '1분 남았어요' : '$mark초! 탈출구로!',
+        mark >= 60 ? 2 : 2.5,
+      );
     }
   }
 
