@@ -8,6 +8,7 @@ const CAM_OFFSET := Vector3(0, 8.5, 5.2)  # 비스듬히 내려다보는 쿼터�
 var cam_offset := CAM_OFFSET
 var player: Player3D
 var cam: Camera3D
+var hud: Hud
 var enemies: Array[Enemy3D] = []
 var crates: Array[Crate3D] = []
 var spawn_default_enemies := true
@@ -50,6 +51,9 @@ func _ready() -> void:
 	cam.fov = 38.0
 	add_child(cam)
 	_follow(1.0)
+	hud = Hud.new()
+	hud.raid = self
+	add_child(hud)
 	_maybe_shot()
 
 
@@ -258,7 +262,7 @@ func clear_path(a: Vector3, b: Vector3, r: float) -> bool:
 
 ## 마우스가 가리키는 땅 위 점(없으면 null).
 func mouse_ground():
-	if cam == null or DisplayServer.get_name() == "headless":
+	if cam == null or DisplayServer.get_name() == "headless" or DisplayServer.is_touchscreen_available():
 		return null
 	var mp := get_viewport().get_mouse_position()
 	var from := cam.project_ray_origin(mp)

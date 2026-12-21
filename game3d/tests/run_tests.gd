@@ -26,6 +26,8 @@ func _run() -> void:
 	await _test_time_out_loses_bag()
 	await _test_extract_keeps_bag()
 	await _test_enemies_drop_sacks()
+	await _test_touch_sticks()
+	await _test_touch_buttons_and_result()
 	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -229,3 +231,37 @@ func _test_enemies_drop_sacks() -> void:
 			drops += 1
 	_check(raid.crates.size() > before and drops > 0 and raid.player.kills == 10,
 			"쓰러진 적이 자루를 떨어뜨린다(60%)")
+
+
+func _test_touch_sticks() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var hud: Node = raid.hud
+	var size: Vector2 = hud._draw_layer.size
+	hud.touch_down(0, Vector2(200, size.y - 150))
+	hud.touch_move(0, Vector2(290, size.y - 150))
+	_check(raid.player.move_input.x > 0.9, "왼쪽 막대를 밀면 그쪽으로 걷는다")
+	var start: Vector3 = raid.player.position
+	await _wait(0.5)
+	_check(raid.player.position.x > start.x + 0.8, "막대 방향으로 실제로 움직인다")
+	hud.touch_up(0)
+	_check(raid.player.move_input == Vector2.ZERO, "손을 떼면 멈춘다")
+	var mag: int = raid.player.mag
+	hud.touch_down(1, Vector2(size.x - 330, size.y - 170))
+	hud.touch_move(1, Vector2(size.x - 330, size.y - 260))
+	await _wait(0.2)
+	_check(raid.player.mag < mag and raid.player.facing.z < -0.9, "오른쪽 막대를 밀면 그쪽으로 쏜다")
+	hud.touch_up(1)
+
+
+func _test_touch_buttons_and_result() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var hud: Node = raid.hud
+	var L: Dictionary = hud._layout()
+	raid.player.hp = 40
+	hud.touch_down(2, L["heal"])
+	hud.touch_up(2)
+	_check(raid.player.hp == 70, "주스 버튼을 누르면 마신다")
+	raid.player.take_damage(999)
+	await process_frame
+	_check(raid.ended and hud._result_panel.visible and "쓰러짐" in hud._result_label.text,
+			"쓰러지면 결과 창이 뜬다")

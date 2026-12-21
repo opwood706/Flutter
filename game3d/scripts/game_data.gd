@@ -121,3 +121,11 @@ static func roll_contents(rich: bool, rng: RandomNumberGenerator) -> Array[Strin
 	if rng.randf() < (HEAL_RICH_CHANCE if rich else HEAL_CRATE_CHANCE):
 		out.append(HEAL_ID)
 	return out
+
+# ---------- 터치 조작(갤럭시 S21에서 직접 눌러 보고 조정) ----------
+const STICK_RADIUS := 90.0
+const BUTTON_RADIUS := 46.0
+const MOVE_DEADZONE := 0.12
+const AIM_DEADZONE := 0.35
+const STICK_REGION_TOP := 0.3
+const STICK_REGION_WIDTH := 0.45
