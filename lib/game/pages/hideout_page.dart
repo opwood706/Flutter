@@ -89,7 +89,7 @@ class HideoutPage extends StatelessWidget {
                 minimumSize: const Size(48, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: Text(p.soundOn ? '소리 켬' : '소리 끔'),
+              child: Text(p.soundLabel),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).push(

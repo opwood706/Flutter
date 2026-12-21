@@ -39,6 +39,15 @@ class GameSounds {
   /// 소리를 낼지. 은신처 설정이 바꾼다.
   static bool enabled = true;
 
+  /// 크기 단계별 배율(작게·보통·크게). 효과음마다 정한 크기에 곱한다.
+  static const levelScales = [0.5, 1.0, 1.35];
+
+  /// 지금 배율. 은신처 설정이 바꾼다.
+  static double volumeScale = 1.0;
+
+  /// 실제로 쓸 크기(1을 넘지 않게).
+  static double scaled(double volume) => (volume * volumeScale).clamp(0.0, 1.0);
+
   /// 테스트처럼 소리 장치가 없는 곳에서는 true 로 두어 아예 부르지 않는다.
   static bool disabledForTests = false;
 
@@ -66,6 +75,7 @@ class GameSounds {
 
   static void play(String name, {double volume = 0.7}) {
     if (!enabled || disabledForTests || !_ready) return;
+    volume = scaled(volume);
     try {
       final Future<Object?> started;
       if (name == shoot && _shootPool != null) {

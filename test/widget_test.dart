@@ -295,23 +295,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('은신처 소리 버튼은 켬·끔을 바꾸고 저장한다', (tester) async {
+  testWidgets('은신처 소리 버튼은 작게·보통·크게·끔을 돌아가며 바꾸고 저장한다', (tester) async {
     useGalaxyS21Landscape(tester);
     await tester.pumpWidget(const MaterialApp(home: GamePage()));
     await tester.pumpAndSettle();
-    expect(find.text('소리 켬'), findsOneWidget);
+    expect(find.text('소리 보통'), findsOneWidget);
     expect(GameSounds.enabled, isTrue);
-    await tester.tap(find.text('소리 켬'));
+    expect(GameSounds.volumeScale, 1.0);
+    await tester.tap(find.text('소리 보통'));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 크게'), findsOneWidget);
+    expect(GameSounds.volumeScale, greaterThan(1.0));
+    expect(GameSounds.scaled(0.9), lessThanOrEqualTo(1.0));
+    await tester.tap(find.text('소리 크게'));
     await tester.pumpAndSettle();
     expect(find.text('소리 끔'), findsOneWidget);
     expect(GameSounds.enabled, isFalse);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(prefs.getString('animal_party_save')!) as Map;
     expect(saved['sound_on'], isFalse);
-    // 다시 켜 둔다(다른 테스트에 영향 없게).
     await tester.tap(find.text('소리 끔'));
     await tester.pumpAndSettle();
+    expect(find.text('소리 작게'), findsOneWidget);
     expect(GameSounds.enabled, isTrue);
+    expect(GameSounds.volumeScale, lessThan(1.0));
+    // 보통으로 돌려 둔다(다른 테스트에 영향 없게).
+    await tester.tap(find.text('소리 작게'));
+    await tester.pumpAndSettle();
+    expect(find.text('소리 보통'), findsOneWidget);
+    expect(GameSounds.volumeScale, 1.0);
+    final back = jsonDecode(prefs.getString('animal_party_save')!) as Map;
+    expect(back['sound_level'], 1);
   });
 
   testWidgets('은신처 만든 이 버튼으로 크레딧과 라이선스 화면이 열린다', (tester) async {

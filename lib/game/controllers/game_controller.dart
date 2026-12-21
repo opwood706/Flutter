@@ -30,7 +30,7 @@ class GameController extends ChangeNotifier {
 
   Future<void> initialize() async {
     _progress = await _service.load();
-    GameSounds.enabled = _progress.soundOn;
+    _applySound();
     final lost = _progress.activeRaidItems;
     if (lost != null) {
       // 지난번 판 도중에 앱이 꺼졌다. 탐험 포기처럼 실패한 판으로 마무리한다.
@@ -90,11 +90,19 @@ class GameController extends ChangeNotifier {
   }
 
   /// 효과음을 켜고 끈다.
+  /// 소리 버튼: 작게 → 보통 → 크게 → 끔 → 작게.
   void toggleSound() {
-    _progress.soundOn = !_progress.soundOn;
-    GameSounds.enabled = _progress.soundOn;
-    _message = _progress.soundOn ? '소리를 켰어요.' : '소리를 껐어요.';
+    _progress.cycleSound();
+    _applySound();
+    _message = _progress.soundOn
+        ? '소리를 ${GameProgress.soundLevelNames[_progress.soundLevel]} 했어요.'
+        : '소리를 껐어요.';
     _saveAndNotify();
+  }
+
+  void _applySound() {
+    GameSounds.enabled = _progress.soundOn;
+    GameSounds.volumeScale = GameSounds.levelScales[_progress.soundLevel];
   }
 
   void startRaid() {
