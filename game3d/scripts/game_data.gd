@@ -38,3 +38,86 @@ const ENEMIES := {
 		"attack": "melee", "attack_interval": 1.0, "reach": 0.3, "sight": 4.2,
 		"keep_distance": 0.0, "bullet_speed": 0.0},
 }
+
+# ---------- 물건과 판 규칙 ----------
+
+const RARITY_NAMES := ["흔함", "귀함", "희귀"]
+const RARITY_COLORS := [Color("d9d9d9"), Color("73bfff"), Color("ffc74d")]
+const RARITY_WEIGHTS := [60, 30, 10]
+const RICH_RARITY_WEIGHTS := [20, 45, 35]
+
+## id: [이름, 값(코인), 등급]
+const ITEMS := {
+	"scrap": ["고철 조각", 5, 0],
+	"cloth": ["헝겊", 6, 0],
+	"can": ["통조림", 12, 0],
+	"battery": ["건전지", 25, 1],
+	"gear": ["톱니바퀴", 30, 1],
+	"honey": ["꿀단지", 40, 1],
+	"radio": ["고장 난 라디오", 80, 2],
+	"gold_acorn": ["황금 도토리", 150, 2],
+}
+
+## 판 안에서만 쓰는 소모품. 가방 칸을 차지하지 않고, 탈출해도 가져가지 않는다.
+const HEAL_ID := "berry_juice"
+const HEAL_NAME := "열매 주스"
+const HEAL_AMOUNT := 30
+const HEAL_MAX_CARRY := 3
+const HEAL_START := 1
+const HEAL_CRATE_CHANCE := 0.3
+const HEAL_RICH_CHANCE := 0.6
+const HEAL_DROP_CHANCE := 0.15
+
+const BAG_SLOTS := 6
+const RAID_SECONDS := 300.0
+const EXTRACT_SECONDS := 3.0
+const EXTRACT_RADIUS := 0.9
+const INTERACT_RANGE := 1.0
+const TIME_WARNINGS := [60, 30, 10]
+const ENEMY_DROP_CHANCE := 0.6
+
+
+static func item_value(id: String) -> int:
+	return ITEMS[id][1] if ITEMS.has(id) else 0
+
+
+static func item_name(id: String) -> String:
+	if id == HEAL_ID:
+		return HEAL_NAME
+	return ITEMS[id][0] if ITEMS.has(id) else id
+
+
+static func item_color(id: String) -> Color:
+	if id == HEAL_ID:
+		return Color(0.9, 0.25, 0.4)
+	return RARITY_COLORS[ITEMS[id][2]] if ITEMS.has(id) else Color.WHITE
+
+
+## 등급 비율에 따라 물건 하나를 뽑는다.
+static func roll_item(rich: bool, rng: RandomNumberGenerator) -> String:
+	var weights: Array = RICH_RARITY_WEIGHTS if rich else RARITY_WEIGHTS
+	var total := 0
+	for w in weights:
+		total += w
+	var r := rng.randi_range(1, total)
+	var rarity := 0
+	for i in weights.size():
+		r -= weights[i]
+		if r <= 0:
+			rarity = i
+			break
+	var pool: Array[String] = []
+	for id in ITEMS:
+		if ITEMS[id][2] == rarity:
+			pool.append(id)
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
+static func roll_contents(rich: bool, rng: RandomNumberGenerator) -> Array[String]:
+	var count := rng.randi_range(2, 4) if rich else rng.randi_range(1, 3)
+	var out: Array[String] = []
+	for i in count:
+		out.append(roll_item(rich, rng))
+	if rng.randf() < (HEAL_RICH_CHANCE if rich else HEAL_CRATE_CHANCE):
+		out.append(HEAL_ID)
+	return out

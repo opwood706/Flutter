@@ -12,6 +12,9 @@ var hp := GameData.PLAYER_HP
 var mag := 0
 var alive := true
 var kills := 0
+var bag: Array[String] = []
+var bag_slots := GameData.BAG_SLOTS
+var heals := GameData.HEAL_START
 
 var move_input := Vector2.ZERO  ## 터치 막대(-1~1). 0이면 키보드를 읽는다.
 var aim_input := Vector2.ZERO  ## 터치 조준 막대. 0이면 마우스를 읽는다.
@@ -77,11 +80,21 @@ func _read_keys() -> void:
 		start_reload()
 	if Input.is_physical_key_pressed(KEY_SHIFT):
 		dodge()
+	var e_now := Input.is_physical_key_pressed(KEY_E) or Input.is_physical_key_pressed(KEY_F)
+	if e_now and not _e_was and raid:
+		raid.interact()
+	_e_was = e_now
+	var q_now := Input.is_physical_key_pressed(KEY_Q)
+	if q_now and not _q_was and raid:
+		raid.use_heal()
+	_q_was = q_now
 	_key_fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			or Input.is_physical_key_pressed(KEY_SPACE)
 
 
 var _key_move := Vector2.ZERO
+var _e_was := false
+var _q_was := false
 var _key_fire := false
 
 
@@ -194,6 +207,34 @@ func take_damage(amount: int) -> void:
 		tw.tween_property(model, "rotation:z", PI / 2, 0.3)
 		if raid:
 			raid.on_player_died()
+
+
+var is_bag_full: bool:
+	get: return bag.size() >= bag_slots
+
+
+func can_carry(id: String) -> bool:
+	return heals < GameData.HEAL_MAX_CARRY if id == GameData.HEAL_ID else not is_bag_full
+
+
+func add_to_bag(id: String) -> bool:
+	if id == GameData.HEAL_ID:
+		if heals >= GameData.HEAL_MAX_CARRY:
+			return false
+		heals += 1
+		return true
+	if is_bag_full:
+		return false
+	bag.append(id)
+	return true
+
+
+func use_heal() -> bool:
+	if not alive or heals <= 0 or hp >= max_hp:
+		return false
+	heals -= 1
+	hp = mini(hp + GameData.HEAL_AMOUNT, max_hp)
+	return true
 
 
 func _set_flash(on: bool) -> void:

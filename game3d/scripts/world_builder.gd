@@ -29,8 +29,6 @@ static func build(root: Node3D, seed_value: int) -> void:
 	for r in MapData.BUILDINGS:
 		_building(root, r, i, rng)
 		i += 1
-	for c in MapData.CRATES:
-		_crate(root, MapData.to3d(c[0]), c[1])
 	for e in MapData.EXTRACTS:
 		_extract(root, MapData.to3d(e))
 	_lamps(root)
@@ -183,36 +181,6 @@ static func _box_pile(parent: Node3D, base: Vector3, rng: RandomNumberGenerator)
 			# 테이프 줄
 			Mats.part(mi, Mats.box(sz + 0.005, 0.06, 0.08), Mats.color(Color(0.82, 0.7, 0.5)),
 					Vector3(0, sz * 0.45, 0))
-
-
-static func _crate(root: Node3D, pos: Vector3, rich: bool) -> void:
-	var node := Node3D.new()
-	node.position = pos
-	root.add_child(node)
-	var wood := WOOD.darkened(0.15) if rich else WOOD
-	Mats.part(node, Mats.box(0.7, 0.5, 0.5), Mats.color(wood), Vector3(0, 0.25, 0))
-	# 나무 판자 테두리
-	for y in [0.05, 0.45]:
-		Mats.part(node, Mats.box(0.74, 0.08, 0.54), Mats.color(wood.darkened(0.3)), Vector3(0, y, 0))
-	Mats.part(node, Mats.box(0.08, 0.5, 0.54), Mats.color(wood.darkened(0.3)), Vector3(-0.3, 0.25, 0))
-	Mats.part(node, Mats.box(0.08, 0.5, 0.54), Mats.color(wood.darkened(0.3)), Vector3(0.3, 0.25, 0))
-	if rich:
-		# 귀한 상자: 푸른빛 띠와 작은 불빛
-		Mats.part(node, Mats.box(0.5, 0.04, 0.3), Mats.glow(RARE, 2.5), Vector3(0, 0.51, 0))
-		var light := OmniLight3D.new()
-		light.light_color = RARE
-		light.light_energy = 0.8
-		light.omni_range = 2.0
-		light.position = Vector3(0, 0.8, 0)
-		node.add_child(light)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var b := BoxShape3D.new()
-	b.size = Vector3(0.7, 0.5, 0.5)
-	shape.shape = b
-	shape.position = Vector3(0, 0.25, 0)
-	body.add_child(shape)
-	node.add_child(body)
 
 
 static func _extract(root: Node3D, pos: Vector3) -> void:

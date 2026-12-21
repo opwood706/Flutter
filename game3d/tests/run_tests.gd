@@ -20,6 +20,12 @@ func _run() -> void:
 	await _test_dodge_is_invulnerable()
 	await _test_bullet_stops_at_building()
 	await _test_cutaway_when_behind_building()
+	await _test_pick_up_crate()
+	await _test_full_bag_swaps_better()
+	await _test_juice_limit_and_heal()
+	await _test_time_out_loses_bag()
+	await _test_extract_keeps_bag()
+	await _test_enemies_drop_sacks()
 	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -33,12 +39,13 @@ func _check(ok: bool, name: String) -> void:
 		print("  실패  ", name)
 
 
-func _fresh(player_px: Vector2) -> void:
+func _fresh(player_px: Vector2, crates := true) -> void:
 	if raid:
 		raid.queue_free()
 		await process_frame
 	raid = load("res://main.tscn").instantiate()
 	raid.spawn_default_enemies = false
+	raid.spawn_default_crates = crates
 	root.add_child(raid)
 	raid.player.position = MapData.to3d(player_px)
 	await physics_frame
@@ -140,3 +147,85 @@ func _test_cutaway_when_behind_building() -> void:
 		if r.has_point(Vector2(11.9, 10.0)):
 			hidden = not (bd["full"] as Node3D).visible
 	_check(hidden, "강아지를 가리는 건물은 지붕을 걷는다")
+
+
+func _items(ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	for id in ids:
+		out.append(id)
+	return out
+
+
+func _test_pick_up_crate() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["can", "gear"]), false, false)
+	await physics_frame
+	_check(raid.near_crate == c and c.highlighted, "가까운 상자에 노란 고리가 뜬다")
+	raid.interact()
+	_check(raid.player.bag.size() == 2 and not c.has_items(), "상자의 물건을 가방에 담는다")
+	var labels := 0
+	for n in raid.get_children():
+		if n is Label3D:
+			labels += 1
+	_check(labels == 2, "주운 물건 이름이 위로 떠오른다")
+
+
+func _test_full_bag_swaps_better() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	for i in 6:
+		raid.player.bag.append("scrap")
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["gold_acorn", "cloth"]), false, false)
+	await physics_frame
+	raid.interact()
+	_check(raid.player.bag.has("gold_acorn") and raid.player.bag.has("cloth")
+			and raid.player.bag.size() == 6, "가방이 차면 더 값진 것과 바꿔 담는다")
+	_check(c.items.count("scrap") == 2, "바꾼 고철은 상자에 남는다")
+
+
+func _test_juice_limit_and_heal() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var c: Node = raid.spawn_crate(raid.player.position + Vector3(0.6, 0, 0),
+			_items(["berry_juice", "berry_juice", "berry_juice"]), false, false)
+	await physics_frame
+	raid.interact()
+	_check(raid.player.heals == 3 and c.items.size() == 1, "주스는 3개까지만 든다")
+	raid.player.hp = 50
+	raid.use_heal()
+	_check(raid.player.hp == 80 and raid.player.heals == 2, "주스를 마시면 체력 30이 찬다")
+
+
+func _test_time_out_loses_bag() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	raid.player.bag.append("radio")
+	raid.time_left = 0.05
+	await _wait(0.2)
+	var r: Dictionary = raid.last_result
+	_check(raid.ended and r.get("reason") == "시간 초과" and r.get("lost") == 1
+			and (r.get("items") as Array).is_empty(), "시간이 다 되면 가방을 잃는다")
+
+
+func _test_extract_keeps_bag() -> void:
+	await _fresh(Vector2(3050, 150), false)
+	raid.player.bag.append("honey")
+	await _wait(2.0)
+	_check(not raid.ended and raid.extract_progress > 1.5, "탈출 지점에 서 있으면 3초를 센다")
+	await _wait(1.3)
+	var r: Dictionary = raid.last_result
+	_check(raid.ended and r.get("survived") == true and (r.get("items") as Array) == ["honey"],
+			"3초 버티면 탈출하고 가방을 가져간다")
+
+
+func _test_enemies_drop_sacks() -> void:
+	await _fresh(Vector2(150, 1100), false)
+	var before: int = raid.crates.size()
+	for i in 10:
+		var e: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(600 + i * 40, 1800)))
+		e.take_damage(999)
+	var drops := 0
+	for c in raid.crates:
+		if is_instance_valid(c) and c.is_drop:
+			drops += 1
+	_check(raid.crates.size() > before and drops > 0 and raid.player.kills == 10,
+			"쓰러진 적이 자루를 떨어뜨린다(60%)")
