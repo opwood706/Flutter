@@ -350,6 +350,15 @@ func _maybe_shot() -> void:
 			en.set_physics_process(false)
 		elif a == "--fire":
 			fire = true
+		elif a.begins_with("--extracting="):
+			extract_progress = float(a.substr(13))
+		elif a.begins_with("--bag="):
+			for id in a.substr(6).split(","):
+				player.bag.append(id)
+		elif a.begins_with("--time="):
+			time_left = float(a.substr(7))
+		elif a.begins_with("--hp="):
+			player.hp = int(a.substr(5))
 		elif a == "--pick":
 			var ids: Array[String] = ["gold_acorn", "honey", "can"]
 			spawn_crate(player.position + player.facing * 0.95, ids, true, false)

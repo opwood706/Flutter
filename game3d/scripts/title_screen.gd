@@ -55,10 +55,30 @@ func _ready() -> void:
 	cam.position = Vector3(0.9, 1.4, 3.0)
 	add_child(cam)
 	cam.look_at(Vector3(0.9, 0.7, 0))
+	var args := OS.get_cmdline_user_args()
+	if "--icon" in args:
+		# 앱 아이콘: 강아지 얼굴을 가까이, 따뜻한 단색 배경
+		env.background_color = Color(0.55, 0.3, 0.12)
+		env.glow_enabled = false
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		for c in get_children():
+			if c is MeshInstance3D:
+				c.visible = false
+		dog.rotation_degrees.y = 180
+		cam.fov = 34
+		cam.position = Vector3(0, 0.98, 1.75)
+		cam.look_at(Vector3(0, 0.82, 0))
+		return
+	if "--feature" in args:
+		# 스토어 대표 그림(1024x500): 버튼 없이 제목만
+		cam.position = Vector3(0.6, 1.3, 3.2)
+		cam.look_at(Vector3(0.6, 0.8, 0))
+		_ui(false, 110)
+		return
 	_ui()
 
 
-func _ui() -> void:
+func _ui(with_button := true, title_size := 72) -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
@@ -75,7 +95,7 @@ func _ui() -> void:
 	box.offset_bottom = -60
 	box.add_theme_constant_override("separation", 16)
 	root.add_child(box)
-	var title := _label(box, "털뭉치 탐험대", 72, Color(1, 0.86, 0.45))
+	var title := _label(box, "털뭉치 탐험대", title_size, Color(1, 0.86, 0.45))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sub := _label(box, "강변 마을에서 물건을 챙겨 5분 안에 탈출하세요", 22, Color.WHITE)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,7 +111,8 @@ func _ui() -> void:
 	sb.set_corner_radius_all(16)
 	start.add_theme_stylebox_override("normal", sb)
 	start.pressed.connect(func(): game.show_hideout())
-	box.add_child(start)
+	if with_button:
+		box.add_child(start)
 
 
 func _label(parent: Node, t: String, size: int, color: Color) -> Label:
