@@ -10,6 +10,8 @@
 
 ## 2주 차 (12/22~12/28)
 
+2026-12-23: 첫 업로드는 사용자 요청으로 보류(날짜 미정). 아래 순서는 그대로 쓰고 날짜만 미뤄진다.
+
 - [ ] 패키지 이름 정하기(예: com.<내 도메인 거꾸로>.<게임이름>). 첫 업로드 뒤 바꿀 수 없다. 지금 `android/app/build.gradle.kts` 의 applicationId 는 임시값 com.example.hello_world
 - [ ] 업로드 키 만들고 백업(`docs/setup-windows.md` 5단계)
 - [ ] Play Console에서 앱 만들기(앱 이름, 기본 언어 한국어, 게임, 무료)
