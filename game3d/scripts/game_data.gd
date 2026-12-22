@@ -77,6 +77,23 @@ const TIME_WARNINGS := [60, 30, 10]
 const ENEMY_DROP_CHANCE := 0.6
 
 
+## 한 발에 실제로 들어가는 피해. 퍼지는 산탄은 가까이서도 80%만 맞는다고 본다.
+static func hit_damage(w: Dictionary) -> float:
+	return float(w["damage"]) * int(w["pellets"]) * (0.8 if float(w["spread_deg"]) > 10.0 else 1.0)
+
+
+## 계속 쏠 때 초당 피해(재장전 포함). Flutter 판 sustainedDps 와 같은 식.
+static func sustained_dps(w: Dictionary) -> float:
+	var mag := float(w["mag"])
+	return mag * hit_damage(w) / (mag * float(w["fire_interval"]) + float(w["reload"]))
+
+
+## 사거리를 짧은 말로.
+static func range_label(w: Dictionary) -> String:
+	var r := float(w["range"])
+	return "멀리" if r >= 7.0 else ("보통" if r >= 4.2 else "가까이")
+
+
 static func item_value(id: String) -> int:
 	return ITEMS[id][1] if ITEMS.has(id) else 0
 

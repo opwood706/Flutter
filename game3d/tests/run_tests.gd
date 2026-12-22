@@ -31,6 +31,8 @@ func _run() -> void:
 	await _test_pause_and_give_up()
 	_test_enemy_spots_roll()
 	_test_progress_rules()
+	_test_weapon_numbers()
+	await _test_first_raid_tutorial()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -400,3 +402,33 @@ func _test_enemy_spots_roll() -> void:
 			if used[k] > 1:
 				hound_fixed = false
 	_check(hound_fixed and moved > 20, "판마다 적 자리가 바뀌고 경비대장은 그대로다")
+
+
+func _test_weapon_numbers() -> void:
+	var p: Dictionary = GameData.WEAPONS["acorn_pistol"]
+	var s: Dictionary = GameData.WEAPONS["pinecone_shotgun"]
+	_check(roundi(GameData.sustained_dps(p)) == 28 and GameData.range_label(p) == "보통",
+			"권총 초당 피해 28(144÷5.2), 사거리 보통")
+	_check(is_equal_approx(GameData.hit_damage(s), 32.0) and GameData.range_label(s) == "가까이",
+			"산탄총은 다섯 알 중 80%로 셈한다")
+
+
+func _test_first_raid_tutorial() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var t: RaidTutorial = raid.tutorial
+	t.start(true)
+	_check(t.text().begins_with("왼쪽 막대"), "첫 판 안내는 움직이기부터")
+	raid.player.position.x += 1.5
+	await _wait(0.1)
+	_check(t.step == 1, "움직이면 쏘기 안내로 넘어간다")
+	raid.player.aim_input = Vector2(1, 0)
+	await _wait(0.6)
+	raid.player.aim_input = Vector2.ZERO
+	_check(t.step == 2, "쏘면 줍기 안내로 넘어간다")
+	raid.player.bag.append("can")
+	await _wait(0.1)
+	_check(t.step == 3 and "탈출" in t.text(), "주우면 탈출 안내가 나온다")
+	await _wait(6.2)
+	_check(not t.active(), "마지막 안내는 6초 뒤 사라진다")
+	await _fresh(Vector2(1050, 750), false)
+	_check(not raid.tutorial.active(), "은신처를 거치지 않은 판에는 안내가 없다")

@@ -249,7 +249,8 @@ func refresh() -> void:
 	_text(_list, "무기", 22)
 	for wid in GameData.WEAPONS:
 		var w: Dictionary = GameData.WEAPONS[wid]
-		var info := "%s · 피해 %d · 탄창 %d" % [w["name"], w["damage"], w["mag"]]
+		var info := "%s · 초당 피해 %d · 탄창 %d · %s" % [w["name"], roundi(GameData.sustained_dps(w)),
+				w["mag"], GameData.range_label(w)]
 		if p.equipped_weapon == wid:
 			_row(info, 18, "장착 중", func(): pass, false)
 		elif p.is_weapon_unlocked(wid):

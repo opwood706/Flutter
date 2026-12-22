@@ -9,6 +9,7 @@ var _hp_label: Label
 var _info_label: Label
 var _timer_label: Label
 var _msg_label: Label
+var _tip_label: Label
 var _extract_label: Label
 var _result_panel: PanelContainer
 var _result_label: Label
@@ -44,6 +45,10 @@ func _ready() -> void:
 	_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_msg_label.position = Vector2(-400, -200)
 	_msg_label.size = Vector2(800, 40)
+	_tip_label = _label(root, Vector2(0, 0), 26)
+	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip_label.size = Vector2(900, 40)
+	_tip_label.modulate = Color(1, 0.95, 0.6)
 	_extract_label = _label(root, Vector2(0, 0), 26)
 	_extract_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_extract_label.position = Vector2(-300, 90)
@@ -207,6 +212,11 @@ func _process(delta: float) -> void:
 	_timer_label.position = Vector2(half.x - 80, 12)
 	_timer_label.pivot_offset = Vector2(80, 25)
 	_msg_label.position = Vector2(half.x - 400, half.y - 200)
+	_tip_label.position = Vector2(half.x - 450, 74)
+	var tip: String = raid.tutorial.text()
+	_tip_label.text = tip
+	_tip_label.visible = tip != "" and not raid.ended
+	_tip_label.modulate.a = minf(raid.tutorial.step_time / 0.3, 1.0)
 	_extract_label.position = Vector2(half.x - 300, half.y + 90)
 	_result_panel.position = half - _result_panel.size / 2
 	_pause_panel.position = half - _pause_panel.size / 2

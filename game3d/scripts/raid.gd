@@ -25,6 +25,8 @@ var extract_progress := 0.0
 var ended := false
 var last_result := {}
 var near_crate: Crate3D
+var tutorial := RaidTutorial.new()
+var _start_pos := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 
 
@@ -63,6 +65,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.raid = self
 	add_child(hud)
+	_start_pos = player.position
+	if progress.raids_played == 0 and game != null:
+		tutorial.start(DisplayServer.is_touchscreen_available())
 	_maybe_shot()
 
 
@@ -147,6 +152,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func raid_tick(delta: float) -> void:
 	if ended:
 		return
+	var moved := Vector2(player.position.x - _start_pos.x, player.position.z - _start_pos.z).length()
+	tutorial.update(delta, moved, player.aim_input.length() > GameData.AIM_DEADZONE or player._key_fire,
+			player.bag.size())
 	time_left -= delta
 	_check_time_warning()
 	if time_left <= 0:
@@ -399,6 +407,9 @@ func _maybe_shot() -> void:
 				player.bag.append(id)
 		elif a.begins_with("--time="):
 			time_left = float(a.substr(7))
+		elif a == "--tutorial":
+			tutorial.start(false)
+			tutorial.step_time = 1.0
 		elif a == "--paused":
 			set_paused.call_deferred(true)
 		elif a.begins_with("--hp="):
