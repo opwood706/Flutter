@@ -170,6 +170,8 @@ func try_fire() -> bool:
 	_fire_cd = weapon["fire_interval"]
 	_muzzle.light_energy = 3.0
 	Sounds.play(Sounds.SHOOT, 0.5)
+	if raid:
+		raid.shake(0.06)
 	var spread: float = deg_to_rad(weapon["spread_deg"])
 	var base := atan2(facing.z, facing.x)
 	var muzzle_pos := position + facing * 0.55 + Vector3(-facing.z, 0, facing.x) * 0.2
@@ -203,6 +205,8 @@ func take_damage(amount: int) -> void:
 	hp = maxi(hp - amount, 0)
 	_hurt = 0.15
 	Sounds.play(Sounds.HURT, 0.8)
+	if raid:
+		raid.shake(0.25)
 	_set_flash(true)
 	if hp == 0:
 		alive = false

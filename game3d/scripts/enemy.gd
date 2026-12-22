@@ -119,6 +119,7 @@ func think(delta: float) -> void:
 		_knock = Vector3.ZERO
 	move_and_slide()
 	position.y = 0
+	model.walk = move_toward(model.walk, clampf(want.length() / maxf(float(data["speed"]), 0.01), 0.0, 1.0), 0.1)
 	if want.length() > 0.05:
 		model.rotation.y = atan2(-want.x, -want.z)
 	if can_see and dist > 0:
@@ -215,6 +216,8 @@ func take_damage(amount: int, from := Vector3.ZERO) -> void:
 		return
 	hp -= amount
 	_hit_flash = 0.1
+	if amount > 0:
+		raid.show_damage(position, amount)
 	if amount > 0:
 		Sounds.play(Sounds.HIT, 0.45)
 	if _alert <= 0 and _last_seen == null:

@@ -26,6 +26,7 @@ var ended := false
 var last_result := {}
 var near_crate: Crate3D
 var tutorial := RaidTutorial.new()
+var _trauma := 0.0  ## 카메라 흔들림(0~1). 쏠 때 조금, 다칠 때 크게.
 var _start_pos := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 
@@ -373,6 +374,37 @@ func _follow(t: float) -> void:
 	var target := player.global_position + cam_offset
 	cam.global_position = cam.global_position.lerp(target, t)
 	cam.look_at(cam.global_position - cam_offset + Vector3(0, 0.4, 0))
+	if _trauma > 0.0:
+		var amp := _trauma * _trauma * 0.25
+		cam.h_offset = rng.randf_range(-amp, amp)
+		cam.v_offset = rng.randf_range(-amp, amp)
+		_trauma = maxf(_trauma - 0.05, 0.0)
+	else:
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0
+
+
+func shake(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
+
+
+## 맞은 자리에 피해 숫자를 띄운다.
+func show_damage(at: Vector3, amount: int) -> void:
+	var t := Label3D.new()
+	t.text = str(amount)
+	t.modulate = Color(1, 0.95, 0.75)
+	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	t.font_size = 56
+	t.pixel_size = 0.005
+	t.outline_size = 12
+	t.no_depth_test = true
+	t.position = Vector3(at.x + rng.randf_range(-0.15, 0.15), 1.0, at.z)
+	add_child(t)
+	var tw := t.create_tween()
+	tw.tween_property(t, "position:y", 1.5, 0.5)
+	tw.parallel().tween_property(t, "modulate:a", 0.0, 0.3).set_delay(0.25)
+	tw.parallel().tween_property(t, "outline_modulate:a", 0.0, 0.3).set_delay(0.25)
+	tw.tween_callback(t.queue_free)
 
 
 func _maybe_shot() -> void:

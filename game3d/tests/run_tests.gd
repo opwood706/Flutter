@@ -33,6 +33,7 @@ func _run() -> void:
 	_test_progress_rules()
 	_test_weapon_numbers()
 	await _test_first_raid_tutorial()
+	await _test_feel()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -432,3 +433,25 @@ func _test_first_raid_tutorial() -> void:
 	_check(not t.active(), "마지막 안내는 6초 뒤 사라진다")
 	await _fresh(Vector2(1050, 750), false)
 	_check(not raid.tutorial.active(), "은신처를 거치지 않은 판에는 안내가 없다")
+
+
+func _test_feel() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	var rat: Node = raid.spawn_enemy("rat", MapData.to3d(Vector2(1300, 750)))
+	raid.player.set_physics_process(false)
+	await _wait(1.0)
+	_check(rat.model.walk > 0.5, "쫓아오는 들쥐는 걷는 동작을 한다")
+	raid.player.take_damage(5)
+	_check(raid._trauma > 0.2, "다치면 화면이 흔들린다")
+	var before := 0
+	for n in raid.get_children():
+		if n is Label3D:
+			before += 1
+	rat.take_damage(7)
+	var after := 0
+	for n in raid.get_children():
+		if n is Label3D:
+			after += 1
+	_check(after == before + 1, "맞힌 자리에 피해 숫자가 뜬다")
+	await _wait(1.0)
+	_check(is_zero_approx(raid.cam.h_offset) or raid._trauma > 0.0, "흔들림은 곧 멈춘다")

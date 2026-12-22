@@ -3,6 +3,7 @@ extends Node3D
 ## 적 세 종류의 모양. 기본 도형으로 만들고, 서 있는 동안 살짝 들썩인다. 앞은 -Z.
 
 var kind := "rat"
+var walk := 0.0  ## 0~1, 움직이는 정도(적이 매 프레임 넣는다)
 var _t := 0.0
 var _body: Node3D
 
@@ -125,4 +126,8 @@ func lunge() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_body.position.y = abs(sin(_t * 3.0 + position.x)) * 0.03
+	# 서 있을 땐 숨쉬듯 살짝, 걸을 땐 통통 튀며 좌우로 뒤뚱
+	var step := _t * (14.0 if kind == "rat" else 10.0)
+	var idle := absf(sin(_t * 3.0 + position.x)) * 0.03
+	_body.position.y = lerpf(idle, absf(sin(step)) * 0.07, walk)
+	_body.rotation.z = sin(step) * 0.12 * walk
