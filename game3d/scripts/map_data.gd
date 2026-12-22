@@ -52,6 +52,32 @@ const ENEMY_SPAWNS := [
 ]
 
 
+## 판마다 적 자리를 조금씩 바꾸려고 쓰는 빈 자리(길과 빈터).
+const SPARE_ENEMY_SPOTS := [
+	Vector2(1400, 750), Vector2(2600, 760), Vector2(870, 1100), Vector2(2170, 500),
+	Vector2(2170, 2080), Vector2(1650, 1450), Vector2(870, 1950), Vector2(2900, 1200),
+	Vector2(1800, 230),
+]
+
+
+## 이번 판의 적 배치. 경비대장은 늘 창고 앞에 두고,
+## 나머지는 반쯤 확률로 남는 빈 자리 하나로 옮긴다(같은 자리 두 번은 안 씀). Flutter 판과 같다.
+static func roll_enemy_spawns(rng: RandomNumberGenerator) -> Array:
+	var spares := SPARE_ENEMY_SPOTS.duplicate()
+	for i in range(spares.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = spares[i]
+		spares[i] = spares[j]
+		spares[j] = t
+	var out := []
+	for e in ENEMY_SPAWNS:
+		if e[0] != "hound" and not spares.is_empty() and rng.randf() < 0.5:
+			out.append([e[0], spares.pop_back()])
+		else:
+			out.append([e[0], e[1]])
+	return out
+
+
 ## 2D 픽셀 좌표를 땅 위 3D 좌표(미터)로.
 static func to3d(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3(p.x / PX, y, p.y / PX)

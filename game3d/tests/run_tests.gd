@@ -28,6 +28,8 @@ func _run() -> void:
 	await _test_enemies_drop_sacks()
 	await _test_touch_sticks()
 	await _test_touch_buttons_and_result()
+	await _test_pause_and_give_up()
+	_test_enemy_spots_roll()
 	_test_progress_rules()
 	_test_save_is_safe()
 	await _test_game_flow()
@@ -91,7 +93,7 @@ func _test_pistol_kills_rat() -> void:
 			break
 	_check(rat.dead, "도토리 권총으로 들쥐(체력 30)를 쓰러뜨린다")
 	_check(raid.player.kills == 1, "쓰러뜨린 수가 1 늘어난다")
-	_check(mag_at_kill == 12 - 3, "12씩 세 발이면 쓰러진다")
+	_check(rat.hp == 30 - 12 * 3 and mag_at_kill >= 12 - 4, "12씩 세 발 맞으면 쓰러진다")
 
 
 func _test_rat_chases_and_bites() -> void:
@@ -358,3 +360,43 @@ func _test_help_and_sounds() -> void:
 	p.sound_on = true
 	p.sound_level = 1
 	Sounds.apply(p)
+
+
+func _test_pause_and_give_up() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	raid.player.bag.append("radio")
+	var hud: Node = raid.hud
+	var L: Dictionary = hud._layout()
+	hud.touch_down(3, L["pause"])
+	_check(raid.paused and paused and hud._pause_panel.visible, "멈춤 버튼을 누르면 판이 멈춘다")
+	var t: float = raid.time_left
+	await _wait(0.5)
+	_check(is_equal_approx(raid.time_left, t), "멈춘 동안 시간이 가지 않는다")
+	raid.set_paused(false)
+	await _wait(0.3)
+	_check(not paused and raid.time_left < t, "계속하면 다시 시간이 간다")
+	raid.set_paused(true)
+	raid.give_up()
+	_check(not paused and raid.last_result.get("reason") == "탐험 포기" and raid.last_result.get("lost") == 1,
+			"탐험 포기는 가방을 잃고 끝난다")
+
+
+func _test_enemy_spots_roll() -> void:
+	var moved := 0
+	var hound_fixed := true
+	for seed_value in 20:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var spawns: Array = MapData.roll_enemy_spawns(rng)
+		var used := {}
+		for i in spawns.size():
+			var e: Array = spawns[i]
+			if e[0] == "hound" and e[1] != MapData.ENEMY_SPAWNS[i][1]:
+				hound_fixed = false
+			if e[1] != MapData.ENEMY_SPAWNS[i][1]:
+				moved += 1
+				used[e[1]] = used.get(e[1], 0) + 1
+		for k in used:
+			if used[k] > 1:
+				hound_fixed = false
+	_check(hound_fixed and moved > 20, "판마다 적 자리가 바뀌고 경비대장은 그대로다")

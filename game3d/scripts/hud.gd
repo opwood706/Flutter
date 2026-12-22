@@ -24,6 +24,7 @@ var interact_mode := "pick"  # pick, swap, full
 
 func _ready() -> void:
 	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,11 +50,13 @@ func _ready() -> void:
 	_extract_label.size = Vector2(600, 40)
 	_extract_label.modulate = Color(0.5, 1, 0.6)
 	_build_result(root)
+	_build_pause(root)
 	buttons = {
 		"interact": {"label": "줍기", "visible": false, "finger": -1},
 		"dodge": {"label": "구르기", "visible": true, "finger": -1},
 		"heal": {"label": "주스", "visible": true, "finger": -1},
 		"reload": {"label": "장전", "visible": true, "finger": -1},
+		"pause": {"label": "멈춤", "visible": true, "finger": -1},
 	}
 	if raid:
 		raid.message.connect(show_message)
@@ -97,6 +100,78 @@ func _build_result(root: Control) -> void:
 	root.add_child(_result_panel)
 
 
+var _pause_panel: PanelContainer
+var _pause_main: VBoxContainer
+var _pause_confirm: VBoxContainer
+
+
+## 멈춤 창: 계속하기 / 탐험 포기(한 번 더 묻는다).
+func _build_pause(root: Control) -> void:
+	_pause_panel = PanelContainer.new()
+	_pause_panel.size = Vector2(460, 300)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.1, 0.14, 0.94)
+	sb.set_corner_radius_all(18)
+	sb.set_content_margin_all(24)
+	_pause_panel.add_theme_stylebox_override("panel", sb)
+	var stack := VBoxContainer.new()
+	_pause_panel.add_child(stack)
+	_pause_main = VBoxContainer.new()
+	_pause_main.add_theme_constant_override("separation", 14)
+	stack.add_child(_pause_main)
+	_panel_label(_pause_main, "잠깐 쉬는 중", 32)
+	_panel_button(_pause_main, "계속하기", func(): raid.set_paused(false))
+	_panel_button(_pause_main, "탐험 포기", func():
+		_pause_main.visible = false
+		_pause_confirm.visible = true)
+	_pause_confirm = VBoxContainer.new()
+	_pause_confirm.add_theme_constant_override("separation", 14)
+	stack.add_child(_pause_confirm)
+	_panel_label(_pause_confirm, "탐험을 포기할까요?", 28)
+	_panel_label(_pause_confirm, "은신처로 돌아가지만 가방 속 물건은 모두 잃어요.", 18)
+	_panel_button(_pause_confirm, "포기하기", func(): raid.give_up())
+	_panel_button(_pause_confirm, "취소", func():
+		_pause_confirm.visible = false
+		_pause_main.visible = true)
+	_pause_panel.visible = false
+	root.add_child(_pause_panel)
+
+
+func _panel_label(parent: Control, t: String, size: int) -> void:
+	var l := Label.new()
+	l.text = t
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	parent.add_child(l)
+
+
+func _panel_button(parent: Control, t: String, cb: Callable) -> void:
+	var b := Button.new()
+	b.text = t
+	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size = Vector2(0, 56)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+
+
+func show_pause(on: bool) -> void:
+	_pause_panel.visible = on
+	_pause_main.visible = true
+	_pause_confirm.visible = false
+
+
+## 모든 손가락을 뗀 것으로 친다(멈출 때).
+func release_all() -> void:
+	move_stick = {"finger": -1, "center": Vector2.ZERO, "knob": Vector2.ZERO}
+	aim_stick = {"finger": -1, "center": Vector2.ZERO, "knob": Vector2.ZERO}
+	for name in buttons:
+		buttons[name]["finger"] = -1
+	if raid and raid.player:
+		raid.player.move_input = Vector2.ZERO
+		raid.player.aim_input = Vector2.ZERO
+
+
 func _on_continue() -> void:
 	if raid.game:
 		raid.game.finish_raid(raid.last_result)
@@ -114,6 +189,7 @@ func _layout() -> Dictionary:
 		"dodge": Vector2(s.x - 110, s.y - 180),
 		"heal": Vector2(s.x - 110, s.y - 70 - r * 0.2),
 		"reload": Vector2(s.x - 230, s.y - 70 - r * 0.2),
+		"pause": Vector2(s.x / 2 + 150, 40),
 		"minimap": Rect2(s.x - 24 - 192, 16, 192, 192 * MapData.SIZE.y / MapData.SIZE.x),
 	}
 
@@ -133,6 +209,7 @@ func _process(delta: float) -> void:
 	_msg_label.position = Vector2(half.x - 400, half.y - 200)
 	_extract_label.position = Vector2(half.x - 300, half.y + 90)
 	_result_panel.position = half - _result_panel.size / 2
+	_pause_panel.position = half - _pause_panel.size / 2
 	_pulse += delta
 	_msg_left -= delta
 	_msg_label.visible = _msg_left > 0
@@ -186,7 +263,7 @@ func _input(event: InputEvent) -> void:
 
 
 func touch_down(finger: int, pos: Vector2) -> void:
-	if raid == null or raid.ended:
+	if raid == null or raid.ended or raid.paused:
 		return
 	var L := _layout()
 	for name in buttons:
@@ -241,6 +318,8 @@ func _press(name: String) -> void:
 			raid.use_heal()
 		"reload":
 			raid.player.start_reload()
+		"pause":
+			raid.set_paused(true)
 
 
 # ---------- 그리기 ----------
@@ -265,7 +344,7 @@ func _on_draw() -> void:
 				Color(0.4, 1, 0.5))
 	_draw_minimap(L["minimap"])
 	_draw_exit_arrow()
-	if raid.ended:
+	if raid.ended or raid.paused:
 		return
 	# 막대
 	for pair in [[move_stick, L["move_home"]], [aim_stick, L["aim_home"]]]:

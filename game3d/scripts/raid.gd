@@ -54,7 +54,7 @@ func _ready() -> void:
 		for c in MapData.CRATES:
 			spawn_crate(MapData.to3d(c[0]), GameData.roll_contents(c[1], rng), c[1], false)
 	if spawn_default_enemies:
-		for e in MapData.ENEMY_SPAWNS:
+		for e in MapData.roll_enemy_spawns(rng):
 			spawn_enemy(e[0], MapData.to3d(e[1]))
 	cam = Camera3D.new()
 	cam.fov = 38.0
@@ -99,6 +99,48 @@ func on_enemy_killed(e: Enemy3D) -> void:
 
 func on_player_died() -> void:
 	finish(false, "쓰러짐")
+
+
+## 일시정지: 판 안의 모든 것이 멈추고 화면 글씨만 움직인다.
+var paused := false
+
+
+func set_paused(on: bool) -> void:
+	if ended and on:
+		return
+	paused = on
+	get_tree().paused = on
+	if hud:
+		hud.release_all()
+		hud.show_pause(on)
+
+
+## 탐험 포기: 은신처로 돌아가지만 가방 속 물건은 잃는다.
+func give_up() -> void:
+	set_paused(false)
+	finish(false, "탐험 포기")
+
+
+func _exit_tree() -> void:
+	if paused:
+		get_tree().paused = false
+
+
+func _notification(what: int) -> void:
+	# 휴대폰에서 다른 앱으로 가면 멈추고, 뒤로 가기는 앱을 끄지 않고 멈춤을 켜고 끈다
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if not ended and is_inside_tree() and not OS.get_cmdline_user_args().has("--no-autopause"):
+			set_paused(true)
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if not ended and is_inside_tree():
+			set_paused(not paused)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_P):
+		if not ended:
+			set_paused(not paused)
 
 
 ## 판 규칙: 시간, 가까운 상자, 탈출 지점. Flutter 판 raid_game.dart 의 _raidUpdate 와 같다.
@@ -357,6 +399,8 @@ func _maybe_shot() -> void:
 				player.bag.append(id)
 		elif a.begins_with("--time="):
 			time_left = float(a.substr(7))
+		elif a == "--paused":
+			set_paused.call_deferred(true)
 		elif a.begins_with("--hp="):
 			player.hp = int(a.substr(5))
 		elif a == "--pick":
