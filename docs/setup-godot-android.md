@@ -1,0 +1,47 @@
+# 3D 판 안드로이드 빌드 준비 (윈도우 PC)
+
+2026-12-22 작성. 3D 판(`game3d/`, Godot 4.7)을 갤럭시 S21에서 돌리고, 구글 플레이용 AAB 로 만드는 순서다.
+2D 판 첫 AAB 준비(Android Studio, 패키지 이름, 업로드 키)를 먼저 끝냈다고 보고, 그때 만든 것을 그대로 쓴다.
+같은 패키지 이름과 같은 업로드 키로 서명해야 비공개 테스트 중에 3D 판으로 바꿔 올릴 수 있다.
+
+## 1. 한 번만 하는 준비
+
+1. Android Studio 의 SDK Manager 에서 다음을 설치한다: Android SDK Platform-Tools, Android SDK Build-Tools, Android SDK Command-line Tools, NDK(Side by side), CMake.
+2. Godot 를 편집기로 연다.
+
+   ```
+   C:\godot\Godot_v4.7-stable_win64.exe --path .\game3d -e
+   ```
+
+3. 편집기 메뉴 **편집기 → 내보내기 템플릿 관리** 에서 **다운로드 및 설치** 를 누른다(4.7 템플릿).
+4. 메뉴 **편집기 → 편집기 설정 → 내보내기 → Android** 에서 두 칸을 채운다.
+   - Java SDK Path: Android Studio 에 들어 있는 JDK(보통 `C:\Program Files\Android\Android Studio\jbr`)
+   - Android SDK Path: 보통 `C:\Users\<사용자>\AppData\Local\Android\Sdk`
+5. 메뉴 **프로젝트 → Android 빌드 템플릿 설치** 를 누른다. `game3d/android/` 폴더가 생긴다(깃에 올리지 않는다).
+
+## 2. 패키지 이름과 업로드 키
+
+- `game3d/export_presets.cfg` 의 `package/unique_name` 을 2D 판 `android/app/build.gradle.kts` 의 `applicationId` 와 같은 값으로 바꾼다. `python tools/preflight.py` 가 둘이 같은지 확인한다.
+- 메뉴 **프로젝트 → 내보내기 → Android** 의 **Keystore → Release** 에 2D 판 업로드 키 파일 경로, 별칭, 비밀번호를 넣는다.
+  비밀번호는 `game3d/.godot/export_credentials.cfg` 에만 저장되고 깃에는 올라가지 않는다.
+- `version/code` 는 2D 판에서 마지막으로 올린 빌드 번호보다 커야 한다(구글 플레이 규칙).
+
+## 3. 휴대폰에서 바로 실행해 보기
+
+1. 갤럭시 S21 에서 개발자 옵션 → USB 디버깅을 켜고 PC 에 연결한다.
+2. Godot 편집기 오른쪽 위 안드로이드 모양 버튼(원클릭 배포)을 누른다.
+
+## 4. AAB 만들기
+
+```
+C:\godot\Godot_v4.7-stable_win64_console.exe --headless --path .\game3d --export-release "Android" build\fuzzy-explorers.aab
+```
+
+만들어진 `game3d\build\fuzzy-explorers.aab` 를 Play Console 비공개 테스트 트랙에 새 버전으로 올린다.
+
+## 자주 나는 오류
+
+- "No export template found": 1-3 을 다시 한다.
+- "Android build template not installed": 1-5 를 한다.
+- "Invalid Android SDK path": 1-4 의 Android SDK Path 를 확인한다.
+- 업로드 때 "서명이 다름": 2D 판과 다른 키로 서명한 것이다. 2 의 Keystore 를 2D 판 업로드 키로 바꾼다.

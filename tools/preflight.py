@@ -66,6 +66,21 @@ def check_application_id() -> None:
         ok("패키지 이름", f"{app_id} (한 번 올리면 바꿀 수 없어요)")
 
 
+def check_godot_package() -> None:
+    """3D 판(Godot) 내보내기 설정의 패키지 이름이 2D 판과 같은지. 다르면 3D 판으로 바꿔 올릴 수 없다."""
+    preset = ROOT / "game3d/export_presets.cfg"
+    if not preset.exists():
+        return
+    gm = re.search(r'applicationId\s*=\s*"([^"]+)"', GRADLE.read_text(encoding="utf-8"))
+    pm = re.search(r'^package/unique_name="([^"]+)"', preset.read_text(encoding="utf-8"), re.M)
+    if not pm:
+        fail("3D 판 패키지 이름", "game3d/export_presets.cfg 에 package/unique_name 이 없어요")
+    elif gm and pm.group(1) != gm.group(1):
+        fail("3D 판 패키지 이름", f"3D 판 {pm.group(1)} 와 2D 판 {gm.group(1)} 가 달라요. 같아야 바꿔 올릴 수 있어요")
+    else:
+        ok("3D 판 패키지 이름", "2D 판과 같음")
+
+
 def check_manifest() -> None:
     text = MANIFEST.read_text(encoding="utf-8")
     m = re.search(r'android:label="([^"]*)"', text)
@@ -150,7 +165,7 @@ def check_debug_banner() -> None:
 
 
 def main() -> int:
-    for check in [check_version, check_application_id, check_manifest, check_icons, check_signing,
+    for check in [check_version, check_application_id, check_godot_package, check_manifest, check_icons, check_signing,
                   check_store, check_debug_banner]:
         check()
     width = max(len(n) for _, n, _ in results)
