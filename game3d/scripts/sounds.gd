@@ -14,6 +14,8 @@ const DODGE := "dodge"
 const EXTRACT := "extract"
 const FAIL := "fail"
 const WARNING := "warning"
+## 비 오는 판에서 되풀이해 트는 빗소리(3D 판에만 있다, ALL 에는 넣지 않음)
+const RAIN := "rain"
 const ALL := [SHOOT, ENEMY_SHOOT, HIT, HURT, ENEMY_DOWN, PICKUP, HEAL, RELOAD, DODGE, EXTRACT, FAIL, WARNING]
 const LEVEL_SCALES := [0.5, 1.0, 1.35]
 const MAX_PLAYERS := 12
@@ -60,6 +62,21 @@ static func play(name: String, volume := 0.7) -> void:
 		player.play()
 	else:
 		player.play.call_deferred()
+
+
+## 되풀이해 트는 소리(빗소리). 소리를 끄면 null.
+static func make_loop(name: String, volume := 0.35) -> AudioStreamPlayer:
+	if not enabled:
+		return null
+	var path := "res://assets/audio/%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return null
+	var pl := AudioStreamPlayer.new()
+	pl.stream = load(path)
+	pl.volume_db = linear_to_db(clampf(volume * volume_scale, 0.001, 1.5))
+	pl.finished.connect(pl.play)
+	pl.autoplay = true
+	return pl
 
 
 ## 끝낼 때 정리(시험에서 남는 것 없이).

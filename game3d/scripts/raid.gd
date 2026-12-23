@@ -19,6 +19,7 @@ var night := false  ## 밤 판이면 어둡고 적이 덜 멀리 본다
 var sight_scale := 1.0
 var rain := false  ## 비 오는 판이면 빗줄기와 흐린 하늘, 적 시야가 조금 준다
 var _rain_fx: CPUParticles3D
+var rain_sound: AudioStreamPlayer
 
 ## 판 진행
 signal finished(result: Dictionary)
@@ -409,6 +410,9 @@ func _rain_effect() -> void:
 	p.position = player.position + Vector3(0, 7, 0)
 	add_child(p)
 	_rain_fx = p
+	rain_sound = Sounds.make_loop(Sounds.RAIN)
+	if rain_sound != null:
+		add_child(rain_sound)
 
 
 func _environment() -> void:

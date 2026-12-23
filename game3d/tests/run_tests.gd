@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_night()
 	await _test_house()
 	await _test_rain()
+	await _test_house_walls()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -556,4 +557,22 @@ func _test_rain() -> void:
 	await process_frame
 	var fx: Node3D = raid.get_node_or_null("Rain")
 	_check(fx != null and absf(fx.position.x - raid.player.position.x) < 0.01, "빗줄기가 강아지를 따라온다")
+	_check(raid.rain_sound != null and raid.rain_sound.playing, "비 오는 판에는 빗소리가 난다")
 	_check(GameData.NIGHT_SIGHT_SCALE * GameData.RAIN_SIGHT_SCALE > 0.6, "밤과 비가 겹쳐도 너무 어둡지 않다")
+
+
+func _test_house_walls() -> void:
+	# 집 안 까치는 벽(창문 포함) 너머 강아지를 못 보고, 열린 문으로만 본다
+	await _fresh(Vector2(650, 2000), false)
+	var inside := MapData.to3d(Vector2(520, 1760))
+	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(520, 1530))), "북쪽 창문 너머로는 못 본다")
+	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(980, 1760))), "동쪽 벽 너머로는 못 본다")
+	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(450, 1980))), "남쪽 창문 벽 너머로는 못 본다")
+	_check(raid.line_of_sight(MapData.to3d(Vector2(650, 1760)), MapData.to3d(Vector2(650, 2000))), "열린 문으로는 보인다")
+	var mag: Node = raid.spawn_enemy("magpie", inside)
+	mag.set_physics_process(false)
+	raid.player.position = MapData.to3d(Vector2(520, 1540))
+	raid.player.set_physics_process(false)
+	for i in 5:
+		mag.think(0.3)
+	_check(mag._alert <= 0.0, "집 안 까치는 북쪽 벽 바로 밖 강아지를 못 본다")
