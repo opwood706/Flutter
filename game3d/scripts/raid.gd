@@ -17,6 +17,8 @@ var spawn_default_enemies := true
 var spawn_default_crates := true
 var night := false  ## 밤 판이면 어둡고 적이 덜 멀리 본다
 var sight_scale := 1.0
+var rain := false  ## 비 오는 판이면 빗줄기와 흐린 하늘, 적 시야가 조금 준다
+var _rain_fx: CPUParticles3D
 
 ## 판 진행
 signal finished(result: Dictionary)
@@ -45,7 +47,17 @@ func _ready() -> void:
 		night = false
 	elif game != null:
 		night = rng.randf() < GameData.NIGHT_CHANCE
-	sight_scale = GameData.NIGHT_SIGHT_SCALE if night else 1.0
+	if "--rain" in args:
+		rain = true
+	elif "--dry" in args:
+		rain = false
+	elif game != null and not night:
+		rain = rng.randf() < GameData.RAIN_CHANCE
+	sight_scale = 1.0
+	if night:
+		sight_scale *= GameData.NIGHT_SIGHT_SCALE
+	if rain:
+		sight_scale *= GameData.RAIN_SIGHT_SCALE
 	_environment()
 	WorldBuilder.build(self, 20261222)
 	Nav.build()
@@ -83,6 +95,10 @@ func _ready() -> void:
 	if night:
 		_flashlight()
 		message.emit.call_deferred("밤이에요. 적이 덜 멀리 봐요", 2.5)
+	elif rain:
+		message.emit.call_deferred("비가 와요. 적이 조금 덜 멀리 봐요", 2.5)
+	if rain:
+		_rain_effect()
 	if progress.raids_played == 0 and game != null:
 		tutorial.start(DisplayServer.is_touchscreen_available())
 	_maybe_shot()
@@ -367,6 +383,34 @@ func _flashlight() -> void:
 	player.model.add_child(spot)
 
 
+## 강아지 둘레에 내리는 빗줄기. 강아지를 따라다닌다.
+func _rain_effect() -> void:
+	var p := CPUParticles3D.new()
+	p.name = "Rain"
+	p.amount = 700
+	p.lifetime = 0.7
+	p.preprocess = 0.7
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(9, 0.1, 7)
+	p.direction = Vector3(0.15, -1, 0.1)
+	p.spread = 3.0
+	p.gravity = Vector3(0, -9.8, 0)
+	p.initial_velocity_min = 11.0
+	p.initial_velocity_max = 14.0
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.015, 0.4, 0.015)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.75, 0.85, 1.0, 0.45)
+	drop.material = m
+	p.mesh = drop
+	p.position = player.position + Vector3(0, 7, 0)
+	add_child(p)
+	_rain_fx = p
+
+
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -374,6 +418,10 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.42, 0.7) if night else Color(0.45, 0.52, 0.72)
 	env.ambient_light_energy = 0.16 if night else 0.4
+	if rain:
+		env.background_color = Color(0.1, 0.11, 0.13)
+		env.ambient_light_color = Color(0.55, 0.6, 0.68)
+		env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -384,6 +432,9 @@ func _environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(0.6, 0.7, 1.0) if night else Color(1.0, 0.72, 0.5)
 	sun.light_energy = 0.22 if night else 0.75
+	if rain:
+		sun.light_color = Color(0.75, 0.8, 0.88)
+		sun.light_energy = 0.4
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
@@ -391,6 +442,8 @@ func _environment() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _rain_fx != null:
+		_rain_fx.position = player.position + Vector3(0, 7, 0)
 	WorldBuilder.update_cutaways(player.global_position, CAM_OFFSET.z / CAM_OFFSET.y)
 
 

@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_warehouse()
 	await _test_night()
 	await _test_house()
+	await _test_rain()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -537,3 +538,22 @@ func _test_house() -> void:
 		if Nav.is_blocked(p):
 			ok = false
 	_check(ok, "적도 문으로 집 안까지 길을 찾는다")
+
+
+func _test_rain() -> void:
+	await _fresh(Vector2(1050, 750), false)
+	_check(not raid.rain, "은신처 없이 연 판은 비가 안 온다")
+	raid.rain = true
+	raid.sight_scale = GameData.RAIN_SIGHT_SCALE
+	raid._rain_effect()
+	raid.player.set_physics_process(false)
+	var rat: Node = raid.spawn_enemy("rat", raid.player.position + Vector3(3.8, 0, 0))
+	rat.set_physics_process(false)
+	rat.think(0.1)
+	_check(rat._alert <= 0.0, "비 오는 판에는 3.8미터 떨어진 들쥐가 강아지를 못 본다")
+	raid.player.position += Vector3(2, 0, 0)
+	await process_frame
+	await process_frame
+	var fx: Node3D = raid.get_node_or_null("Rain")
+	_check(fx != null and absf(fx.position.x - raid.player.position.x) < 0.01, "빗줄기가 강아지를 따라온다")
+	_check(GameData.NIGHT_SIGHT_SCALE * GameData.RAIN_SIGHT_SCALE > 0.6, "밤과 비가 겹쳐도 너무 어둡지 않다")
