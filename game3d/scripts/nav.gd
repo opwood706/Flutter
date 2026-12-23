@@ -15,9 +15,14 @@ static func build() -> void:
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
-	for r in MapData.BUILDINGS:
-		_block(Rect2((r as Rect2).position / MapData.PX, (r as Rect2).size / MapData.PX).grow(0.35))
-	for c in MapData.CRATES:
+	for i in MapData.BUILDINGS.size():
+		var rm := Rect2((MapData.BUILDINGS[i] as Rect2).position / MapData.PX,
+				(MapData.BUILDINGS[i] as Rect2).size / MapData.PX)
+		if i == MapData.WAREHOUSE_INDEX:
+			_block_warehouse(rm)
+		else:
+			_block(rm.grow(0.35))
+	for c in MapData.CRATES + MapData.WAREHOUSE_CRATES.map(func(v): return [v, true]):
 		var p: Vector2 = c[0] / MapData.PX
 		_block(Rect2(p - Vector2(0.35, 0.25), Vector2(0.7, 0.5)).grow(0.3))
 	for r in WorldBuilder.piles:
@@ -28,6 +33,18 @@ static func build() -> void:
 static func is_blocked(p: Vector3) -> bool:
 	var c := cell_of(Vector2(p.x, p.z))
 	return not grid.is_in_boundsv(c) or grid.is_point_solid(c)
+
+
+## 창고는 벽만 막고 안과 문은 비운다.
+static func _block_warehouse(r: Rect2) -> void:
+	var t := WorldBuilder.WALL_T + 0.3
+	var door := MapData.WAREHOUSE_DOOR / MapData.PX
+	_block(Rect2(r.position.x - 0.3, r.position.y - 0.3, r.size.x + 0.6, t))  # 북
+	_block(Rect2(r.position.x - 0.3, r.position.y - 0.3, t, r.size.y + 0.6))  # 서
+	_block(Rect2(r.end.x - t + 0.3, r.position.y - 0.3, t, r.size.y + 0.6))  # 동
+	var side := (r.size.x - door) / 2.0
+	_block(Rect2(r.position.x - 0.3, r.end.y - t + 0.3, side + 0.3 - 0.25, t))  # 남쪽 문 왼쪽
+	_block(Rect2(r.end.x - side + 0.25, r.end.y - t + 0.3, side + 0.05, t))  # 남쪽 문 오른쪽
 
 
 static func _block(r: Rect2) -> void:

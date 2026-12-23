@@ -29,12 +29,22 @@ const ROADS := [
 	Rect2(2120, 0, 110, 2200),
 ]
 
+## 들어갈 수 있는 창고: BUILDINGS 의 몇 번째인지, 남쪽 벽 문의 너비(픽셀).
+## 들개 경비대장이 문 앞을 지킨다. 3D 판에만 있다.
+const WAREHOUSE_INDEX := 3
+const WAREHOUSE_DOOR := 180.0
+## 2D 판에서 창고 문 앞에 있던 귀한 상자 셋은 3D 판에서 창고 안으로 옮겼다(CRATES 참고).
+const WAREHOUSE_CRATES := []
+## 창고 안에서 서성이는 들쥐
+const WAREHOUSE_ENEMIES := [["rat", Vector2(2420, 500)]]
+
+
 ## [위치, 귀한 상자인지]
 const CRATES := [
 	[Vector2(760, 400), false], [Vector2(250, 650), false], [Vector2(1300, 560), false],
 	[Vector2(1450, 650), false], [Vector2(2100, 450), false], [Vector2(2250, 700), false],
-	[Vector2(2880, 500), false], [Vector2(2480, 700), true], [Vector2(2560, 700), true],
-	[Vector2(2640, 700), true], [Vector2(700, 1000), false], [Vector2(900, 1250), false],
+	[Vector2(2880, 500), false], [Vector2(2400, 400), true], [Vector2(2560, 400), true],
+	[Vector2(2720, 400), true], [Vector2(700, 1000), false], [Vector2(900, 1250), false],
 	[Vector2(1420, 900), false], [Vector2(1650, 1250), false], [Vector2(2100, 1100), false],
 	[Vector2(2800, 1350), false], [Vector2(300, 1450), false], [Vector2(950, 1500), false],
 	[Vector2(1100, 2000), false], [Vector2(1700, 1700), false], [Vector2(2500, 1700), false],

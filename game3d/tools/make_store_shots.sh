@@ -19,8 +19,8 @@ run() {
 run 1920x1080 -- --demo --title --shot="$OUT/screenshots/01-title.png"
 run 1920x1080 raid.tscn -- --shot="$OUT/screenshots/02-battle.png" --at=1050,750 --face=1,0 \
   --enemy=rat,1350,740 --enemy=magpie,1500,620 --fire --hp=72 --time=212
-run 1920x1080 raid.tscn -- --shot="$OUT/screenshots/03-guard.png" --at=2300,780 --face=1,0.1 \
-  --enemy=hound,2620,790 --enemy=rat,2450,880 --fire --bag=gear,honey,can --time=148
+run 1920x1080 raid.tscn -- --shot="$OUT/screenshots/03-warehouse.png" --at=2560,560 --face=0.2,1 \
+  --enemy=hound,2560,830 --enemy=rat,2420,470 --fire --bag=gear,honey,can --time=148
 run 1920x1080 raid.tscn -- --shot="$OUT/screenshots/04-extract.png" --at=2990,2010 --face=1,0.5 --walk \
   --no-enemies --bag=gold_acorn,radio,gear,honey --extracting=1.8 --time=41
 run 1920x1080 -- --demo --shot="$OUT/screenshots/05-hideout.png"

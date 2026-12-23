@@ -34,6 +34,7 @@ func _run() -> void:
 	_test_weapon_numbers()
 	await _test_first_raid_tutorial()
 	await _test_feel()
+	await _test_warehouse()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -455,3 +456,32 @@ func _test_feel() -> void:
 	_check(after == before + 1, "맞힌 자리에 피해 숫자가 뜬다")
 	await _wait(1.0)
 	_check(is_zero_approx(raid.cam.h_offset) or raid._trauma > 0.0, "흔들림은 곧 멈춘다")
+
+
+func _test_warehouse() -> void:
+	# 문 앞(남쪽 길)에서 북쪽으로 걸어 들어간다
+	await _fresh(Vector2(2560, 760), true)
+	raid.hud.touch_down(0, Vector2(200, 600))
+	raid.hud.touch_move(0, Vector2(200, 510))
+	await _wait(1.6)
+	raid.hud.touch_up(0)
+	var z: float = raid.player.position.z
+	_check(z < 5.6, "강아지가 문으로 창고에 들어간다 (z=%.1f)" % z)
+	await process_frame
+	var bd: Dictionary = WorldBuilder.buildings[MapData.WAREHOUSE_INDEX]
+	_check(not (bd["full"] as Node3D).visible, "창고 안에서는 지붕이 걷힌다")
+	var inside := 0
+	for c in raid.crates:
+		if is_instance_valid(c) and c.rich and c.position.z < 5.0 and c.position.x > 23.0 and c.position.x < 28.2:
+			inside += 1
+	_check(inside == 3, "귀한 상자 셋은 창고 안에 있다")
+	var path: PackedVector3Array = Nav.find_path(MapData.to3d(Vector2(2560, 1450)), MapData.to3d(Vector2(2560, 520)))
+	var ok := path.size() > 3
+	for p in path:
+		if Nav.is_blocked(p):
+			ok = false
+	_check(ok, "적도 문으로 창고 안까지 길을 찾는다")
+	# 창고 서쪽 벽 바깥에서 안쪽으로 쏜 총알은 벽에서 멈춘다
+	var b: Node = raid.spawn_bullet(MapData.to3d(Vector2(2250, 450)), Vector3(1, 0, 0), 7.0, 10, 5.0, true)
+	await _wait(0.3)
+	_check(not is_instance_valid(b), "창고 벽은 총알을 막는다")

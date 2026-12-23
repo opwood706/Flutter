@@ -27,7 +27,10 @@ static func build(root: Node3D, seed_value: int) -> void:
 	piles.clear()
 	var i := 0
 	for r in MapData.BUILDINGS:
-		_building(root, r, i, rng)
+		if i == MapData.WAREHOUSE_INDEX:
+			_warehouse(root, r)
+		else:
+			_building(root, r, i, rng)
 		i += 1
 	for e in MapData.EXTRACTS:
 		_extract(root, MapData.to3d(e))
@@ -126,6 +129,115 @@ static func _building(root: Node3D, r: Rect2, index: int, rng: RandomNumberGener
 	shape.position = Vector3(0, h / 2, 0)
 	body.add_child(shape)
 	node.add_child(body)
+
+
+## 들어갈 수 있는 창고. 남쪽 벽 가운데에 문이 있고, 안에는 선반·지게차·상자 더미와 매달린 전등.
+## 강아지가 안에 있거나 뒤에 있으면 지붕과 남쪽 벽 윗부분을 걷는다.
+const WAREHOUSE_H := 3.0
+const WALL_T := 0.2
+
+
+static func _warehouse(root: Node3D, r: Rect2) -> void:
+	var s := MapData.rect_size_m(r)
+	var node := Node3D.new()
+	node.position = MapData.rect_center3d(r)
+	root.add_child(node)
+	var wall := Color(0.55, 0.58, 0.62)
+	var h := WAREHOUSE_H
+	var door := MapData.WAREHOUSE_DOOR / MapData.PX
+	var side := (s.x - door) / 2.0
+	# 바닥(콘크리트)과 바닥 노란 선
+	Mats.part(node, Mats.box(s.x, 0.03, s.y), Mats.color(Color(0.42, 0.42, 0.44), 0.9), Vector3(0, 0.015, 0))
+	Mats.part(node, Mats.box(s.x - 0.8, 0.005, 0.08), Mats.color(Color(0.9, 0.75, 0.2)), Vector3(0, 0.035, 0.6))
+	var body := StaticBody3D.new()
+	node.add_child(body)
+	# 늘 보이는 벽: 북·서·동
+	for spec in [[Vector3(0, h / 2, -s.y / 2 + WALL_T / 2), Vector3(s.x, h, WALL_T)],
+			[Vector3(-s.x / 2 + WALL_T / 2, h / 2, 0), Vector3(WALL_T, h, s.y)],
+			[Vector3(s.x / 2 - WALL_T / 2, h / 2, 0), Vector3(WALL_T, h, s.y)]]:
+		Mats.part(node, Mats.box(spec[1].x, spec[1].y, spec[1].z), Mats.color(wall), spec[0])
+		_wall_shape(body, spec[0], spec[1])
+	# 골함석 줄무늬(바깥 벽)
+	for k in int(s.x / 0.5):
+		Mats.part(node, Mats.box(0.05, h, 0.02), Mats.color(wall.darkened(0.15)),
+				Vector3(-s.x / 2 + 0.25 + k * 0.5, h / 2, -s.y / 2 - 0.01))
+	# 남쪽 벽(문 양옆): 충돌은 늘, 모양은 높은 판(full)과 낮은 판(cut)
+	var full := Node3D.new()
+	node.add_child(full)
+	var cut := Node3D.new()
+	cut.visible = false
+	node.add_child(cut)
+	for sx in [-1.0, 1.0]:
+		var cx: float = sx * (door / 2 + side / 2)
+		var pos := Vector3(cx, h / 2, s.y / 2 - WALL_T / 2)
+		Mats.part(full, Mats.box(side, h, WALL_T), Mats.color(wall), pos)
+		Mats.part(cut, Mats.box(side, 0.55, WALL_T), Mats.color(wall), Vector3(cx, 0.275, s.y / 2 - WALL_T / 2))
+		_wall_shape(body, pos, Vector3(side, h, WALL_T))
+	# 문 위 들보와 노란 경고 띠, 열린 셔터
+	Mats.part(full, Mats.box(door, 0.6, WALL_T), Mats.color(wall.darkened(0.1)), Vector3(0, h - 0.3, s.y / 2 - WALL_T / 2))
+	Mats.part(full, Mats.box(door, 0.08, WALL_T + 0.02), Mats.color(Color(0.95, 0.78, 0.15)), Vector3(0, h - 0.62, s.y / 2 - WALL_T / 2))
+	Mats.part(full, Mats.box(door, 0.35, 0.3), Mats.color(Color(0.4, 0.42, 0.45), 0.5, 0.5), Vector3(0, h - 0.15, s.y / 2 - 0.25))
+	# 지붕
+	Mats.part(full, Mats.box(s.x + 0.4, 0.18, s.y + 0.4), Mats.color(Color(0.3, 0.33, 0.38)), Vector3(0, h + 0.09, 0))
+	for k in int(s.x / 0.8):
+		Mats.part(full, Mats.box(0.06, 0.05, s.y + 0.4), Mats.color(Color(0.24, 0.26, 0.3)), Vector3(-s.x / 2 + 0.4 + k * 0.8, h + 0.2, 0))
+	# 안: 북쪽 벽 선반 두 줄과 상자
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 33
+	for x in [-s.x / 4, s.x / 4]:
+		var shelf := Vector3(x, 0, -s.y / 2 + 0.55)
+		for y in [0.05, 0.85, 1.65]:
+			Mats.part(node, Mats.box(1.9, 0.06, 0.6), Mats.color(Color(0.3, 0.45, 0.6), 0.5, 0.4), shelf + Vector3(0, y, 0))
+		for px in [-0.92, 0.92]:
+			Mats.part(node, Mats.box(0.06, 2.2, 0.06), Mats.color(Color(0.25, 0.35, 0.5), 0.5, 0.4), shelf + Vector3(px, 1.1, 0.27))
+			Mats.part(node, Mats.box(0.06, 2.2, 0.06), Mats.color(Color(0.25, 0.35, 0.5), 0.5, 0.4), shelf + Vector3(px, 1.1, -0.27))
+		for y in [0.08, 0.88, 1.68]:
+			for k in 3:
+				if rng.randf() < 0.8:
+					var sz := 0.38 + rng.randf() * 0.12
+					Mats.part(node, Mats.box(sz, sz * 0.85, 0.45), Mats.color(CARDBOARD.darkened(rng.randf() * 0.25)),
+							shelf + Vector3(-0.6 + k * 0.6, y + sz * 0.43, 0), Vector3(0, rng.randf_range(-8, 8), 0))
+		_wall_shape(body, shelf + Vector3(0, 1.1, 0), Vector3(1.9, 2.2, 0.6))
+		piles.append(Rect2(node.position.x + x - 0.95, node.position.z + shelf.z - 0.3, 1.9, 0.6))
+	# 지게차(서쪽 앞)
+	var fl := Node3D.new()
+	fl.position = Vector3(-s.x / 2 + 0.9, 0, s.y / 2 - 1.0)
+	fl.rotation_degrees.y = 25
+	node.add_child(fl)
+	Mats.part(fl, Mats.box(0.8, 0.6, 1.1), Mats.color(Color(0.95, 0.7, 0.15)), Vector3(0, 0.45, 0))
+	Mats.part(fl, Mats.box(0.7, 0.06, 0.7), Mats.color(Color(0.2, 0.2, 0.22)), Vector3(0, 1.35, 0.15))
+	for px in [-0.3, 0.3]:
+		Mats.part(fl, Mats.box(0.05, 1.0, 0.05), Mats.color(Color(0.2, 0.2, 0.22)), Vector3(px, 1.0, 0.45))
+		Mats.part(fl, Mats.box(0.05, 1.0, 0.05), Mats.color(Color(0.2, 0.2, 0.22)), Vector3(px, 1.0, -0.15))
+		Mats.part(fl, Mats.box(0.08, 1.9, 0.08), Mats.color(Color(0.3, 0.3, 0.32), 0.5, 0.5), Vector3(px, 0.95, -0.6))
+		Mats.part(fl, Mats.box(0.08, 0.04, 0.7), Mats.color(Color(0.3, 0.3, 0.32), 0.5, 0.5), Vector3(px, 0.12, -0.95))
+		Mats.part(fl, Mats.cylinder(0.16, 0.16, 0.12, 12), Mats.color(Color(0.1, 0.1, 0.1)), Vector3(px * 1.45, 0.16, 0.35), Vector3(0, 0, 90))
+	var fpos := node.position + fl.position
+	_wall_shape(body, fl.position + Vector3(0, 0.5, 0), Vector3(1.0, 1.0, 1.3))
+	piles.append(Rect2(fpos.x - 0.6, fpos.z - 0.8, 1.2, 1.6))
+	# 동쪽 앞 상자 더미
+	_box_pile(node, Vector3(s.x / 2 - 0.9, 0, s.y / 2 - 0.9), rng)
+	# 매달린 전등 두 개
+	for x in [-s.x / 4, s.x / 4]:
+		Mats.part(full, Mats.cylinder(0.01, 0.01, 0.6), Mats.color(Color(0.1, 0.1, 0.1)), Vector3(x, h - 0.3, 0))
+		Mats.part(node, Mats.cylinder(0.12, 0.25, 0.15, 14), Mats.color(Color(0.2, 0.25, 0.22), 0.5, 0.4), Vector3(x, h - 0.65, 0))
+		Mats.part(node, Mats.sphere(0.08), Mats.glow(Color(1, 0.85, 0.55), 3.0), Vector3(x, h - 0.75, 0))
+		var light := OmniLight3D.new()
+		light.light_color = Color(1, 0.82, 0.55)
+		light.light_energy = 1.8
+		light.omni_range = 4.5
+		light.position = Vector3(x, h - 0.9, 0)
+		node.add_child(light)
+	buildings.append({"rect": Rect2(r.position / MapData.PX, s), "h": h, "full": full, "cut": cut})
+
+
+static func _wall_shape(body: StaticBody3D, pos: Vector3, size: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	shape.shape = b
+	shape.position = pos
+	body.add_child(shape)
 
 
 ## 건물이 가릴 때 대신 보이는 낮은 벽과 바닥(덕코프식 지붕 걷기와 같은 원리).
