@@ -209,8 +209,9 @@ func _process(delta: float) -> void:
 		return
 	var p = raid.player
 	var half := _draw_layer.size / 2
-	_timer_label.position = Vector2(half.x - 80, 12)
-	_timer_label.pivot_offset = Vector2(80, 25)
+	_timer_label.position = Vector2(half.x - 110, 12)
+	_timer_label.size = Vector2(220, 50)
+	_timer_label.pivot_offset = Vector2(110, 25)
 	_msg_label.position = Vector2(half.x - 400, half.y - 200)
 	_tip_label.position = Vector2(half.x - 450, 74)
 	var tip: String = raid.tutorial.text()
@@ -228,7 +229,7 @@ func _process(delta: float) -> void:
 	_info_label.text = "%s  %s\n가방 %d / %d   주스 %d   물리친 적 %d" % [
 		p.weapon["name"], ammo, p.bag.size(), p.bag_slots, p.heals, p.kills]
 	var t := int(ceil(raid.time_left))
-	_timer_label.text = "%d:%02d" % [t / 60, t % 60]
+	_timer_label.text = ("밤 " if raid.night else "") + "%d:%02d" % [t / 60, t % 60]
 	var warn: bool = raid.time_left <= 30.0
 	_timer_label.modulate = Color(1, 0.35, 0.3) if warn else Color.WHITE
 	_timer_label.scale = Vector2.ONE * (1.0 + (0.08 * abs(sin(_pulse * 6.0)) if warn else 0.0))

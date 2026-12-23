@@ -69,6 +69,9 @@ const HEAL_RICH_CHANCE := 0.6
 const HEAL_DROP_CHANCE := 0.15
 
 const BAG_SLOTS := 6
+## 밤 판: 이 확률로 밤이 되고, 적은 덜 멀리 본다(강아지는 손전등을 켠다). 3D 판에만 있다.
+const NIGHT_CHANCE := 0.3
+const NIGHT_SIGHT_SCALE := 0.75
 const RAID_SECONDS := 300.0
 const EXTRACT_SECONDS := 3.0
 const EXTRACT_RADIUS := 0.9

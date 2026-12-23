@@ -94,7 +94,7 @@ func think(delta: float) -> void:
 		to_target = p.position - position
 		to_target.y = 0
 		dist = to_target.length()
-		if dist <= data["sight"] and raid.line_of_sight(position, p.position):
+		if dist <= float(data["sight"]) * raid.sight_scale and raid.line_of_sight(position, p.position):
 			can_see = true
 			if not was_hunting:
 				_spot_flash = 0.8

@@ -35,6 +35,7 @@ func _run() -> void:
 	await _test_first_raid_tutorial()
 	await _test_feel()
 	await _test_warehouse()
+	await _test_night()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -485,3 +486,28 @@ func _test_warehouse() -> void:
 	var b: Node = raid.spawn_bullet(MapData.to3d(Vector2(2250, 450)), Vector3(1, 0, 0), 7.0, 10, 5.0, true)
 	await _wait(0.3)
 	_check(not is_instance_valid(b), "창고 벽은 총알을 막는다")
+
+
+func _test_night() -> void:
+	# 밤 판: 시험에서는 직접 켠다
+	await _fresh(Vector2(1050, 750), false)
+	_check(not raid.night and is_equal_approx(raid.sight_scale, 1.0), "은신처 없이 연 판은 낮이다")
+	raid.night = true
+	raid.sight_scale = GameData.NIGHT_SIGHT_SCALE
+	raid._flashlight()
+	raid.player.set_physics_process(false)
+	var rat: Node = raid.spawn_enemy("rat", raid.player.position + Vector3(3.3, 0, 0))
+	rat.set_physics_process(false)
+	rat.think(0.1)
+	_check(rat._alert <= 0.0, "밤에는 3.3미터 떨어진 들쥐가 강아지를 못 본다")
+	raid.sight_scale = 1.0
+	rat.think(0.1)
+	_check(rat._alert > 0.0, "낮이면 같은 거리에서 본다")
+	_check(raid.player.model.get_node_or_null("Flashlight") != null, "밤에는 손전등을 켠다")
+	var nights := 0
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in 200:
+		if r.randf() < GameData.NIGHT_CHANCE:
+			nights += 1
+	_check(nights > 40 and nights < 80, "밤 판은 열 번에 세 번쯤")

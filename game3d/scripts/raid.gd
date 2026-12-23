@@ -15,6 +15,8 @@ var enemies: Array[Enemy3D] = []
 var crates: Array[Crate3D] = []
 var spawn_default_enemies := true
 var spawn_default_crates := true
+var night := false  ## 밤 판이면 어둡고 적이 덜 멀리 본다
+var sight_scale := 1.0
 
 ## 판 진행
 signal finished(result: Dictionary)
@@ -35,6 +37,15 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--no-enemies" or a.begins_with("--enemy="):
 			spawn_default_enemies = false
+	rng.randomize()
+	var args := OS.get_cmdline_user_args()
+	if "--night" in args:
+		night = true
+	elif "--day" in args:
+		night = false
+	elif game != null:
+		night = rng.randf() < GameData.NIGHT_CHANCE
+	sight_scale = GameData.NIGHT_SIGHT_SCALE if night else 1.0
 	_environment()
 	WorldBuilder.build(self, 20261222)
 	Nav.build()
@@ -69,6 +80,9 @@ func _ready() -> void:
 	hud.raid = self
 	add_child(hud)
 	_start_pos = player.position
+	if night:
+		_flashlight()
+		message.emit.call_deferred("밤이에요. 적이 덜 멀리 봐요", 2.5)
 	if progress.raids_played == 0 and game != null:
 		tutorial.start(DisplayServer.is_touchscreen_available())
 	_maybe_shot()
@@ -340,23 +354,36 @@ func mouse_ground():
 	return from + dir * t if t > 0 else null
 
 
+## 강아지 머리 앞의 손전등(밤 판).
+func _flashlight() -> void:
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(1.0, 0.95, 0.8)
+	spot.light_energy = 3.0
+	spot.spot_range = 8.0
+	spot.spot_angle = 32.0
+	spot.position = Vector3(0, 0.75, -0.3)
+	spot.rotation_degrees = Vector3(-12, 0, 0)
+	spot.name = "Flashlight"
+	player.model.add_child(spot)
+
+
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.08, 0.09, 0.13)
+	env.background_color = Color(0.03, 0.04, 0.08) if night else Color(0.08, 0.09, 0.13)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.52, 0.72)
-	env.ambient_light_energy = 0.4
+	env.ambient_light_color = Color(0.35, 0.42, 0.7) if night else Color(0.45, 0.52, 0.72)
+	env.ambient_light_energy = 0.16 if night else 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	# 해 질 녘 노을빛
+	# 해 질 녘 노을빛, 밤에는 푸른 달빛
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.72, 0.5)
-	sun.light_energy = 0.75
+	sun.light_color = Color(0.6, 0.7, 1.0) if night else Color(1.0, 0.72, 0.5)
+	sun.light_energy = 0.22 if night else 0.75
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
