@@ -36,6 +36,7 @@ func _run() -> void:
 	await _test_feel()
 	await _test_warehouse()
 	await _test_night()
+	await _test_house()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -511,3 +512,28 @@ func _test_night() -> void:
 		if r.randf() < GameData.NIGHT_CHANCE:
 			nights += 1
 	_check(nights > 40 and nights < 80, "밤 판은 열 번에 세 번쯤")
+
+
+func _test_house() -> void:
+	# 강변 집 남쪽 문 앞에서 북쪽으로 걸어 들어간다
+	await _fresh(Vector2(650, 2000), true)
+	raid.hud.touch_down(0, Vector2(200, 600))
+	raid.hud.touch_move(0, Vector2(200, 510))
+	await _wait(1.5)
+	raid.hud.touch_up(0)
+	var z: float = raid.player.position.z
+	_check(z < 18.6, "강아지가 문으로 강변 집에 들어간다 (z=%.1f)" % z)
+	await process_frame
+	var bd: Dictionary = WorldBuilder.buildings[MapData.HOUSE_INDEX]
+	_check(not (bd["full"] as Node3D).visible, "집 안에서는 지붕이 걷힌다")
+	var found := false
+	for c in raid.crates:
+		if is_instance_valid(c) and c.position.distance_to(MapData.to3d(Vector2(800, 1690))) < 0.1:
+			found = true
+	_check(found, "집 안에 상자가 하나 있다")
+	var path: PackedVector3Array = Nav.find_path(MapData.to3d(Vector2(650, 2100)), MapData.to3d(Vector2(650, 1780)))
+	var ok := path.size() > 2
+	for p in path:
+		if Nav.is_blocked(p):
+			ok = false
+	_check(ok, "적도 문으로 집 안까지 길을 찾는다")

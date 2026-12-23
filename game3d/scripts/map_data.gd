@@ -38,6 +38,13 @@ const WAREHOUSE_CRATES := []
 ## 창고 안에서 서성이는 들쥐
 const WAREHOUSE_ENEMIES := [["rat", Vector2(2420, 500)]]
 
+## 들어갈 수 있는 강변 집(남서쪽). 문은 창고처럼 남쪽 벽 가운데.
+const HOUSE_INDEX := 8
+const ENTERABLE := [WAREHOUSE_INDEX, HOUSE_INDEX]
+## 집 안 상자와 적: [위치, 귀한 상자인지], [종류, 위치]
+const INSIDE_CRATES := [[Vector2(800, 1690), false]]
+const HOUSE_ENEMIES := [["magpie", Vector2(520, 1760)]]
+
 
 ## [위치, 귀한 상자인지]
 const CRATES := [

@@ -18,11 +18,11 @@ static func build() -> void:
 	for i in MapData.BUILDINGS.size():
 		var rm := Rect2((MapData.BUILDINGS[i] as Rect2).position / MapData.PX,
 				(MapData.BUILDINGS[i] as Rect2).size / MapData.PX)
-		if i == MapData.WAREHOUSE_INDEX:
+		if i in MapData.ENTERABLE:
 			_block_warehouse(rm)
 		else:
 			_block(rm.grow(0.35))
-	for c in MapData.CRATES + MapData.WAREHOUSE_CRATES.map(func(v): return [v, true]):
+	for c in MapData.CRATES + MapData.INSIDE_CRATES:
 		var p: Vector2 = c[0] / MapData.PX
 		_block(Rect2(p - Vector2(0.35, 0.25), Vector2(0.7, 0.5)).grow(0.3))
 	for r in WorldBuilder.piles:

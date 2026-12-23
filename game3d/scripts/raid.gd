@@ -67,10 +67,10 @@ func _ready() -> void:
 	if spawn_default_crates:
 		for c in MapData.CRATES:
 			spawn_crate(MapData.to3d(c[0]), GameData.roll_contents(c[1], rng), c[1], false)
-		for p in MapData.WAREHOUSE_CRATES:
-			spawn_crate(MapData.to3d(p), GameData.roll_contents(true, rng), true, false)
+		for c in MapData.INSIDE_CRATES:
+			spawn_crate(MapData.to3d(c[0]), GameData.roll_contents(c[1], rng), c[1], false)
 	if spawn_default_enemies:
-		for e in MapData.roll_enemy_spawns(rng) + MapData.WAREHOUSE_ENEMIES:
+		for e in MapData.roll_enemy_spawns(rng) + MapData.WAREHOUSE_ENEMIES + MapData.HOUSE_ENEMIES:
 			spawn_enemy(e[0], MapData.to3d(e[1]))
 	cam = Camera3D.new()
 	cam.fov = 38.0

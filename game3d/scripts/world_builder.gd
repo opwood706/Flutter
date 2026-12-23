@@ -29,6 +29,8 @@ static func build(root: Node3D, seed_value: int) -> void:
 	for r in MapData.BUILDINGS:
 		if i == MapData.WAREHOUSE_INDEX:
 			_warehouse(root, r)
+		elif i == MapData.HOUSE_INDEX:
+			_house(root, r)
 		else:
 			_building(root, r, i, rng)
 		i += 1
@@ -228,6 +230,96 @@ static func _warehouse(root: Node3D, r: Rect2) -> void:
 		light.omni_range = 4.5
 		light.position = Vector3(x, h - 0.9, 0)
 		node.add_child(light)
+	buildings.append({"rect": Rect2(r.position / MapData.PX, s), "h": h, "full": full, "cut": cut})
+
+
+## 들어갈 수 있는 강변 집: 나무 바닥, 침대, 식탁과 의자, 소파, 부엌 조리대, 둥근 깔개, 천장 전등.
+static func _house(root: Node3D, r: Rect2) -> void:
+	var s := MapData.rect_size_m(r)
+	var node := Node3D.new()
+	node.position = MapData.rect_center3d(r)
+	root.add_child(node)
+	var wall := Color(0.86, 0.78, 0.64)
+	var wood := Color(0.6, 0.42, 0.26)
+	var h := 2.7
+	var door := MapData.WAREHOUSE_DOOR / MapData.PX
+	var side := (s.x - door) / 2.0
+	Mats.part(node, Mats.box(s.x, 0.03, s.y), Mats.color(wood), Vector3(0, 0.015, 0))
+	for k in int(s.y / 0.4):
+		Mats.part(node, Mats.box(s.x, 0.004, 0.02), Mats.color(wood.darkened(0.3)), Vector3(0, 0.033, -s.y / 2 + 0.2 + k * 0.4))
+	var body := StaticBody3D.new()
+	node.add_child(body)
+	for spec in [[Vector3(0, h / 2, -s.y / 2 + WALL_T / 2), Vector3(s.x, h, WALL_T)],
+			[Vector3(-s.x / 2 + WALL_T / 2, h / 2, 0), Vector3(WALL_T, h, s.y)],
+			[Vector3(s.x / 2 - WALL_T / 2, h / 2, 0), Vector3(WALL_T, h, s.y)]]:
+		Mats.part(node, Mats.box(spec[1].x, spec[1].y, spec[1].z), Mats.color(wall), spec[0])
+		_wall_shape(body, spec[0], spec[1])
+	# 북쪽 벽 창문 둘(불 켜짐)
+	for x in [-s.x / 4, s.x / 4]:
+		Mats.part(node, Mats.box(0.8, 0.6, 0.03), Mats.glow(Color(1, 0.8, 0.45), 1.2), Vector3(x, 1.6, -s.y / 2 + WALL_T + 0.01))
+	var full := Node3D.new()
+	node.add_child(full)
+	var cut := Node3D.new()
+	cut.visible = false
+	node.add_child(cut)
+	for sx in [-1.0, 1.0]:
+		var cx: float = sx * (door / 2 + side / 2)
+		var pos := Vector3(cx, h / 2, s.y / 2 - WALL_T / 2)
+		Mats.part(full, Mats.box(side, h, WALL_T), Mats.color(wall), pos)
+		Mats.part(full, Mats.box(0.7, 0.6, 0.03), Mats.glow(Color(1, 0.8, 0.45), 1.2), Vector3(cx, 1.6, s.y / 2 + 0.01))
+		Mats.part(cut, Mats.box(side, 0.55, WALL_T), Mats.color(wall), Vector3(cx, 0.275, s.y / 2 - WALL_T / 2))
+		_wall_shape(body, pos, Vector3(side, h, WALL_T))
+	Mats.part(full, Mats.box(door, h - 2.0, WALL_T), Mats.color(wall.darkened(0.1)), Vector3(0, 2.0 + (h - 2.0) / 2, s.y / 2 - WALL_T / 2))
+	# 활짝 열린 나무 문짝
+	Mats.part(node, Mats.box(0.06, 2.0, door * 0.5), Mats.color(Color(0.42, 0.26, 0.16)), Vector3(-door / 2 + 0.03, 1.0, s.y / 2 + door * 0.25))
+	# 지붕: 빨간 박공 느낌(두 장)
+	var roof := Color(0.62, 0.24, 0.2)
+	for sz in [-1.0, 1.0]:
+		Mats.part(full, Mats.box(s.x + 0.5, 0.15, s.y / 2 + 0.35), Mats.color(roof),
+				Vector3(0, h + 0.45, sz * (s.y / 4 + 0.1)), Vector3(sz * 18.0, 0, 0))
+	Mats.part(full, Mats.box(s.x + 0.6, 0.18, 0.25), Mats.color(roof.darkened(0.3)), Vector3(0, h + 0.85, 0))
+	# 둥근 깔개
+	Mats.part(node, Mats.cylinder(0.9, 0.9, 0.02, 28), Mats.color(Color(0.35, 0.5, 0.62)), Vector3(0.2, 0.04, 0.1))
+	# 침대(서북쪽)
+	var bed := Vector3(-s.x / 2 + 0.75, 0, -s.y / 2 + 1.1)
+	Mats.part(node, Mats.box(1.1, 0.35, 1.9), Mats.color(wood.darkened(0.2)), bed + Vector3(0, 0.18, 0))
+	Mats.part(node, Mats.box(1.0, 0.12, 1.4), Mats.color(Color(0.85, 0.45, 0.4)), bed + Vector3(0, 0.41, 0.2))
+	Mats.part(node, Mats.box(0.8, 0.12, 0.35), Mats.color(Color(0.95, 0.93, 0.88)), bed + Vector3(0, 0.42, -0.7))
+	_wall_shape(body, bed + Vector3(0, 0.25, 0), Vector3(1.1, 0.5, 1.9))
+	piles.append(Rect2(node.position.x + bed.x - 0.55, node.position.z + bed.z - 0.95, 1.1, 1.9))
+	# 식탁과 의자(가운데 동쪽)
+	var tb := Vector3(s.x / 4 + 0.3, 0, -0.2)
+	Mats.part(node, Mats.box(1.0, 0.06, 0.7), Mats.color(wood), tb + Vector3(0, 0.75, 0))
+	for px in [-0.42, 0.42]:
+		for pz in [-0.28, 0.28]:
+			Mats.part(node, Mats.box(0.06, 0.75, 0.06), Mats.color(wood.darkened(0.3)), tb + Vector3(px, 0.37, pz))
+	for pz in [-0.6, 0.6]:
+		Mats.part(node, Mats.box(0.4, 0.05, 0.4), Mats.color(wood.lightened(0.1)), tb + Vector3(0, 0.45, pz))
+		Mats.part(node, Mats.box(0.4, 0.45, 0.05), Mats.color(wood.lightened(0.1)), tb + Vector3(0, 0.7, pz + signf(pz) * 0.18))
+	Mats.part(node, Mats.cylinder(0.08, 0.06, 0.14), Mats.color(Color(0.9, 0.9, 0.95)), tb + Vector3(0.2, 0.85, 0))
+	_wall_shape(body, tb + Vector3(0, 0.4, 0), Vector3(1.0, 0.8, 0.7))
+	piles.append(Rect2(node.position.x + tb.x - 0.5, node.position.z + tb.z - 0.35, 1.0, 0.7))
+	# 부엌 조리대(동북쪽)
+	var kc := Vector3(s.x / 2 - 0.5, 0, -s.y / 2 + 0.6)
+	Mats.part(node, Mats.box(0.7, 0.9, 1.2), Mats.color(Color(0.92, 0.92, 0.9)), kc + Vector3(0, 0.45, 0))
+	Mats.part(node, Mats.box(0.72, 0.05, 1.22), Mats.color(Color(0.3, 0.3, 0.32)), kc + Vector3(0, 0.92, 0))
+	Mats.part(node, Mats.box(0.4, 0.05, 0.4), Mats.color(Color(0.6, 0.65, 0.7), 0.3, 0.6), kc + Vector3(0, 0.95, 0.2))
+	_wall_shape(body, kc + Vector3(0, 0.45, 0), Vector3(0.7, 0.9, 1.2))
+	piles.append(Rect2(node.position.x + kc.x - 0.35, node.position.z + kc.z - 0.6, 0.7, 1.2))
+	# 소파(서남쪽)
+	var sf := Vector3(-s.x / 2 + 0.6, 0, s.y / 2 - 0.9)
+	Mats.part(node, Mats.box(0.8, 0.4, 1.5), Mats.color(Color(0.45, 0.6, 0.4)), sf + Vector3(0, 0.2, 0))
+	Mats.part(node, Mats.box(0.25, 0.45, 1.5), Mats.color(Color(0.4, 0.55, 0.36)), sf + Vector3(-0.28, 0.6, 0))
+	_wall_shape(body, sf + Vector3(0, 0.3, 0), Vector3(0.8, 0.6, 1.5))
+	piles.append(Rect2(node.position.x + sf.x - 0.4, node.position.z + sf.z - 0.75, 0.8, 1.5))
+	# 천장 전등
+	Mats.part(node, Mats.sphere(0.1), Mats.glow(Color(1, 0.88, 0.6), 3.0), Vector3(0, h - 0.4, 0))
+	var light := OmniLight3D.new()
+	light.light_color = Color(1, 0.82, 0.58)
+	light.light_energy = 1.6
+	light.omni_range = 4.5
+	light.position = Vector3(0, h - 0.5, 0)
+	node.add_child(light)
 	buildings.append({"rect": Rect2(r.position / MapData.PX, s), "h": h, "full": full, "cut": cut})
 
 
