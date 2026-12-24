@@ -40,6 +40,7 @@ func _run() -> void:
 	await _test_rain()
 	await _test_house_walls()
 	await _test_weather_roll()
+	await _test_balance()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -541,7 +542,7 @@ func _test_house() -> void:
 	_check(not (bd["full"] as Node3D).visible, "집 안에서는 지붕이 걷힌다")
 	var found := false
 	for c in raid.crates:
-		if is_instance_valid(c) and c.position.distance_to(MapData.to3d(Vector2(800, 1690))) < 0.1:
+		if is_instance_valid(c) and c.position.distance_to(MapData.to3d(Vector2(820, 1840))) < 0.1:
 			found = true
 	_check(found, "집 안에 상자가 하나 있다")
 	var path: PackedVector3Array = Nav.find_path(MapData.to3d(Vector2(650, 2100)), MapData.to3d(Vector2(650, 1780)))
@@ -575,7 +576,7 @@ func _test_rain() -> void:
 func _test_house_walls() -> void:
 	# 집 안 까치는 벽(창문 포함) 너머 강아지를 못 보고, 열린 문으로만 본다
 	await _fresh(Vector2(650, 2000), false)
-	var inside := MapData.to3d(Vector2(520, 1760))
+	var inside := MapData.to3d(Vector2(600, 1690))
 	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(520, 1530))), "북쪽 창문 너머로는 못 본다")
 	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(980, 1760))), "동쪽 벽 너머로는 못 본다")
 	_check(not raid.line_of_sight(inside, MapData.to3d(Vector2(450, 1980))), "남쪽 창문 벽 너머로는 못 본다")
@@ -598,3 +599,61 @@ func _test_weather_roll() -> void:
 	_check(count["night"] > 240 and count["night"] < 360, "밤은 열 번에 세 번쯤 (%d)" % count["night"])
 	_check(count["rain"] > 120 and count["rain"] < 230, "비는 밤이 아닐 때 네 번에 한 번쯤 (%d)" % count["rain"])
 	_check(GameData.WEATHER_LABELS.size() == 3, "날씨 이름이 셋 다 있다")
+
+
+## 판 균형 점검: 모든 적·상자 자리가 막힌 칸 밖에 있고, 출발점에서 탈출구까지 걷는 시간이 넉넉한지.
+func _test_balance() -> void:
+	await _fresh(MapData.PLAYER_START, false)
+	var bad := []
+	var spots := []
+	for e in MapData.ENEMY_SPAWNS + MapData.WAREHOUSE_ENEMIES + MapData.HOUSE_ENEMIES:
+		spots.append([e[0], e[1]])
+	for p in MapData.SPARE_ENEMY_SPOTS:
+		spots.append(["빈 자리", p])
+	for s in spots:
+		if Nav.is_blocked(MapData.to3d(s[1])):
+			var c: Vector3 = Nav.center_of(Nav._open_near(Nav.cell_of(s[1] / MapData.PX)))
+			bad.append("%s %s -> %s" % [s[0], s[1], Vector2(c.x, c.z) * MapData.PX])
+	_check(bad.is_empty(), "적 자리가 모두 걸을 수 있는 칸이다 %s" % [bad])
+	var start := MapData.to3d(MapData.PLAYER_START)
+	var longest := 0.0
+	for ex in MapData.EXTRACTS:
+		var path: PackedVector3Array = Nav.find_path(start, MapData.to3d(ex))
+		var d := 0.0
+		for i in range(1, path.size()):
+			d += path[i - 1].distance_to(path[i])
+		longest = maxf(longest, d)
+		_check(path.size() > 1, "출발점에서 탈출구 %s 까지 길이 있다" % [ex])
+	var secs := longest / GameData.PLAYER_SPEED
+	print("  균형: 먼 탈출구까지 %.1fm, 걷기 %.0f초 / 제한 %.0f초" % [longest, secs, GameData.RAID_SECONDS])
+	_check(secs < GameData.RAID_SECONDS * 0.35, "먼 탈출구까지 곧장 걸어도 제한 시간의 35%% 안 (%.0f초)" % secs)
+	var far := []
+	var space := raid.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.3
+	for c in MapData.CRATES + MapData.INSIDE_CRATES:
+		var target: Vector3 = MapData.to3d(c[0])
+		var ok := false
+		for k in 8:
+			var a := k * TAU / 8.0
+			var spot := target + Vector3(cos(a), 0, sin(a)) * 0.8
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = ball
+			q.transform = Transform3D(Basis(), spot + Vector3(0, 0.35, 0))
+			q.collision_mask = 1
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			var path: PackedVector3Array = Nav.find_path(start, spot)
+			# 길 찾기 칸은 여유를 두고 막으므로, 마지막 열린 칸에서 그 자리까지 곧장 걸어갈 수 있으면 된다
+			if path.size() >= 2:
+				var last: Vector3 = path[path.size() - 2] if path.size() >= 3 else start
+				if last.distance_to(spot) < 2.5 and raid.clear_path(last, spot, 0.28):
+					ok = true
+					break
+		if not ok:
+			far.append("상자 %s" % [c[0]])
+	_check(far.is_empty(), "상자마다 주울 수 있는 곳까지 걸어갈 수 있다 %s" % [far])
+	var counts := {}
+	for e in MapData.ENEMY_SPAWNS + MapData.WAREHOUSE_ENEMIES + MapData.HOUSE_ENEMIES:
+		counts[e[0]] = int(counts.get(e[0], 0)) + 1
+	print("  균형: 적 ", counts)

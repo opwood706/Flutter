@@ -36,14 +36,14 @@ const WAREHOUSE_DOOR := 180.0
 ## 2D 판에서 창고 문 앞에 있던 귀한 상자 셋은 3D 판에서 창고 안으로 옮겼다(CRATES 참고).
 const WAREHOUSE_CRATES := []
 ## 창고 안에서 서성이는 들쥐
-const WAREHOUSE_ENEMIES := [["rat", Vector2(2420, 500)]]
+const WAREHOUSE_ENEMIES := [["rat", Vector2(2525, 525)]]
 
 ## 들어갈 수 있는 강변 집(남서쪽). 문은 창고처럼 남쪽 벽 가운데.
 const HOUSE_INDEX := 8
 const ENTERABLE := [WAREHOUSE_INDEX, HOUSE_INDEX]
 ## 집 안 상자와 적: [위치, 귀한 상자인지], [종류, 위치]
-const INSIDE_CRATES := [[Vector2(800, 1690), false]]
-const HOUSE_ENEMIES := [["magpie", Vector2(520, 1760)]]
+const INSIDE_CRATES := [[Vector2(820, 1840), false]]
+const HOUSE_ENEMIES := [["magpie", Vector2(600, 1690)]]
 
 
 ## [위치, 귀한 상자인지]
@@ -60,8 +60,8 @@ const CRATES := [
 
 ## [적 종류, 위치]
 const ENEMY_SPAWNS := [
-	["rat", Vector2(1200, 750)], ["rat", Vector2(600, 760)], ["rat", Vector2(2000, 760)],
-	["rat", Vector2(1500, 1400)], ["rat", Vector2(800, 1450)], ["rat", Vector2(2200, 1450)],
+	["rat", Vector2(1200, 750)], ["rat", Vector2(675, 725)], ["rat", Vector2(1975, 725)],
+	["rat", Vector2(1475, 1375)], ["rat", Vector2(800, 1450)], ["rat", Vector2(2175, 1425)],
 	["rat", Vector2(2800, 1600)], ["rat", Vector2(1800, 2050)],
 	["magpie", Vector2(1350, 200)], ["magpie", Vector2(2950, 900)],
 	["magpie", Vector2(300, 2050)], ["magpie", Vector2(2600, 1450)],
@@ -71,8 +71,8 @@ const ENEMY_SPAWNS := [
 
 ## 판마다 적 자리를 조금씩 바꾸려고 쓰는 빈 자리(길과 빈터).
 const SPARE_ENEMY_SPOTS := [
-	Vector2(1400, 750), Vector2(2600, 760), Vector2(870, 1100), Vector2(2170, 500),
-	Vector2(2170, 2080), Vector2(1650, 1450), Vector2(870, 1950), Vector2(2900, 1200),
+	Vector2(1400, 750), Vector2(2600, 760), Vector2(870, 1100), Vector2(2125, 575),
+	Vector2(2170, 2080), Vector2(1725, 1425), Vector2(870, 1950), Vector2(2900, 1200),
 	Vector2(1800, 230),
 ]
 

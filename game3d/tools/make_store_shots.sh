@@ -25,7 +25,7 @@ run 1920x1080 raid.tscn -- --shot="$OUT/screenshots/04-extract.png" --at=2990,20
   --no-enemies --bag=gold_acorn,radio,gear,honey --extracting=1.8 --time=41
 run 1920x1080 -- --demo --shot="$OUT/screenshots/05-hideout.png"
 run 1920x1080 raid.tscn -- --night --shot="$OUT/screenshots/06-night.png" --at=650,1800 --face=0,1 --walk \
-  --enemy=magpie,520,1720 --enemy=rat,700,2150 --bag=can,cloth --time=176
+  --enemy=magpie,600,1690 --enemy=rat,700,2150 --bag=can,cloth --time=176
 run 1920x1080 raid.tscn -- --rain --shot="$OUT/screenshots/07-rain.png" --at=1600,1400 --face=1,0 \
   --enemy=hound,1900,1380 --fire --hp=58 --time=95
 run 1024x500 -- --demo --title --feature --shot="$OUT/feature-graphic.png"
