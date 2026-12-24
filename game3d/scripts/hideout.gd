@@ -6,6 +6,7 @@ const GOLD := Color(1, 0.85, 0.35)
 const PANEL := Color(0.16, 0.15, 0.2, 0.93)
 
 var game: Node
+var _weather: Label
 var dog: DogModel
 var _ui: Control
 var _list: VBoxContainer
@@ -121,6 +122,7 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_list)
+	_weather = _text(col, "", 18, Color(0.75, 0.85, 1.0))
 	_msg = _text(col, "", 18, GOLD)
 	var go := _button(col, "탐험 떠나기", 30, func(): game.start_raid())
 	go.custom_minimum_size = Vector2(0, 72)
@@ -265,3 +267,4 @@ func refresh() -> void:
 	_button(bottom, "도움말", 18, func(): _help.visible = true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(bottom, "처음부터", 18, func(): game.reset_save()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg.text = game.message
+	_weather.text = "다음 탐험 날씨: " + String(GameData.WEATHER_LABELS.get(game.next_weather, "노을 진 저녁"))

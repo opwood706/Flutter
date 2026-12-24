@@ -6,6 +6,8 @@ var progress: GameProgress
 var last_result := {}
 var new_record := false
 var message := ""
+var next_weather := "day"  ## 다음 판 날씨(은신처에 미리 보여 준다)
+var _rng := RandomNumberGenerator.new()
 var _screen: Node
 
 
@@ -17,6 +19,8 @@ func _ready() -> void:
 		elif a == "--demo":
 			# 확인용 사진: 실제 저장 파일은 건드리지 않는다
 			SaveService.path = "user://demo.json"
+	_rng.randomize()
+	next_weather = GameData.roll_weather(_rng)
 	progress = SaveService.load_progress()
 	if SaveService.path == "user://demo.json":
 		progress = GameProgress.new()
@@ -76,6 +80,7 @@ func start_raid() -> void:
 	var r: Node = load("res://raid.tscn").instantiate()
 	r.game = self
 	r.progress = progress
+	r.weather = next_weather
 	_swap(r)
 
 
@@ -89,6 +94,7 @@ func update_raid_items(count: int) -> void:
 func finish_raid(r: Dictionary) -> void:
 	progress.active_raid_items = null
 	progress.raids_played += 1
+	next_weather = GameData.roll_weather(_rng)
 	new_record = false
 	if r["survived"]:
 		progress.raids_survived += 1

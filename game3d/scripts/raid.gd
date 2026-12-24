@@ -15,6 +15,7 @@ var enemies: Array[Enemy3D] = []
 var crates: Array[Crate3D] = []
 var spawn_default_enemies := true
 var spawn_default_crates := true
+var weather := ""  ## 은신처가 정해 준 날씨("day"/"night"/"rain"), 비어 있으면 여기서 정한다
 var night := false  ## 밤 판이면 어둡고 적이 덜 멀리 본다
 var sight_scale := 1.0
 var rain := false  ## 비 오는 판이면 빗줄기와 흐린 하늘, 적 시야가 조금 준다
@@ -43,17 +44,15 @@ func _ready() -> void:
 	rng.randomize()
 	var args := OS.get_cmdline_user_args()
 	if "--night" in args:
-		night = true
-	elif "--day" in args:
-		night = false
-	elif game != null:
-		night = rng.randf() < GameData.NIGHT_CHANCE
-	if "--rain" in args:
-		rain = true
-	elif "--dry" in args:
-		rain = false
-	elif game != null and not night:
-		rain = rng.randf() < GameData.RAIN_CHANCE
+		weather = "night"
+	elif "--rain" in args:
+		weather = "rain"
+	elif "--day" in args or "--dry" in args:
+		weather = "day"
+	elif weather == "" and game != null:
+		weather = GameData.roll_weather(rng)
+	night = weather == "night"
+	rain = weather == "rain"
 	sight_scale = 1.0
 	if night:
 		sight_scale *= GameData.NIGHT_SIGHT_SCALE

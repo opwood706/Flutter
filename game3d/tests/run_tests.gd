@@ -39,6 +39,7 @@ func _run() -> void:
 	await _test_house()
 	await _test_rain()
 	await _test_house_walls()
+	await _test_weather_roll()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -316,9 +317,12 @@ func _test_game_flow() -> void:
 	game.show_hideout()
 	await process_frame
 	_check(game._screen is Hideout, "시작하면 은신처가 나온다")
+	_check(game._screen._weather.text.begins_with("다음 탐험 날씨:"), "은신처에 다음 탐험 날씨가 보인다")
+	game.next_weather = "rain"
 	game.start_raid()
 	await process_frame
 	_check(game.progress.active_raid_items == 0, "탐험을 떠나면 판 도중이라고 저장한다")
+	_check(game._screen.rain and not game._screen.night, "은신처에서 보여 준 날씨대로 판이 열린다")
 	var r: Node = game._screen
 	r.player.bag.append("gold_acorn")
 	r.finish(true, "탈출 성공")
@@ -576,3 +580,14 @@ func _test_house_walls() -> void:
 	for i in 5:
 		mag.think(0.3)
 	_check(mag._alert <= 0.0, "집 안 까치는 북쪽 벽 바로 밖 강아지를 못 본다")
+
+
+func _test_weather_roll() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	var count := {"day": 0, "night": 0, "rain": 0}
+	for i in 1000:
+		count[GameData.roll_weather(r)] += 1
+	_check(count["night"] > 240 and count["night"] < 360, "밤은 열 번에 세 번쯤 (%d)" % count["night"])
+	_check(count["rain"] > 120 and count["rain"] < 230, "비는 밤이 아닐 때 네 번에 한 번쯤 (%d)" % count["rain"])
+	_check(GameData.WEATHER_LABELS.size() == 3, "날씨 이름이 셋 다 있다")

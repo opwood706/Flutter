@@ -75,6 +75,20 @@ const NIGHT_SIGHT_SCALE := 0.75
 ## 비 오는 판: 밤이 아닐 때 이 확률로 비가 오고, 적 시야가 조금 준다. 3D 판에만 있다.
 const RAIN_CHANCE := 0.25
 const RAIN_SIGHT_SCALE := 0.85
+## 날씨: "day"(노을), "night", "rain". 은신처에서 다음 판 날씨를 미리 보여 준다.
+const WEATHER_LABELS := {
+	"day": "노을 진 저녁",
+	"night": "밤 (적이 덜 멀리 봐요, 손전등)",
+	"rain": "비 (적이 조금 덜 멀리 봐요)",
+}
+
+
+static func roll_weather(rng: RandomNumberGenerator) -> String:
+	if rng.randf() < NIGHT_CHANCE:
+		return "night"
+	if rng.randf() < RAIN_CHANCE:
+		return "rain"
+	return "day"
 const RAID_SECONDS := 300.0
 const EXTRACT_SECONDS := 3.0
 const EXTRACT_RADIUS := 0.9
