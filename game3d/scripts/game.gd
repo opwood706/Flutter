@@ -32,6 +32,7 @@ func _ready() -> void:
 		last_result = {"survived": true, "reason": "탈출 성공", "items": ["gold_acorn", "gear", "can"],
 				"kills": 4, "seconds": 154.0, "lost": 0}
 		new_record = true
+		next_weather = "day"
 	if shot != "":
 		if "--title" in OS.get_cmdline_user_args():
 			show_title()

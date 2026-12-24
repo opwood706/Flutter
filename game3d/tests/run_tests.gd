@@ -44,7 +44,14 @@ func _run() -> void:
 	await _test_game_flow()
 	_test_help_and_sounds()
 	print("결과: 통과 %d, 실패 %d" % [_passes, _fails])
+	# 남은 장면과 소리를 다 지운 뒤 끝낸다(끝낼 때 "leaked" 경고가 가끔 나던 것 방지)
+	if raid and is_instance_valid(raid):
+		raid.queue_free()
+	for c in root.get_children():
+		c.queue_free()
 	Sounds.clear()
+	for i in 3:
+		await process_frame
 	quit(1 if _fails > 0 else 0)
 
 
