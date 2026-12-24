@@ -364,7 +364,8 @@ func _test_help_and_sounds() -> void:
 	var text := ""
 	for sec in secs:
 		text += " ".join(sec[1])
-	_check(secs.size() == 4 and "5분" in text and "30" in text and "3초" in text, "도움말 숫자를 게임 설정에서 읽는다")
+	_check(secs.size() == 5 and "5분" in text and "30" in text and "3초" in text, "도움말 숫자를 게임 설정에서 읽는다")
+	_check("75%" in text and "85%" in text and "열 번에 3번" in text, "도움말에 날씨 숫자가 게임 설정대로 나온다")
 	var ok := true
 	for name in Sounds.ALL:
 		if not ResourceLoader.exists("res://assets/audio/%s.wav" % name):
