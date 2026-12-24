@@ -387,7 +387,7 @@ func _flashlight() -> void:
 func _rain_effect() -> void:
 	var p := CPUParticles3D.new()
 	p.name = "Rain"
-	p.amount = 700
+	p.amount = Graphics.rain_drops()
 	p.lifetime = 0.7
 	p.preprocess = 0.7
 	p.local_coords = false
@@ -426,7 +426,7 @@ func _environment() -> void:
 		env.ambient_light_color = Color(0.55, 0.6, 0.68)
 		env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = Graphics.shadows()
 	env.glow_intensity = 0.6
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -439,7 +439,7 @@ func _environment() -> void:
 		sun.light_color = Color(0.75, 0.8, 0.88)
 		sun.light_energy = 0.4
 	sun.rotation_degrees = Vector3(-38, -40, 0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Graphics.shadows()
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
 

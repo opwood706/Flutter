@@ -30,7 +30,7 @@ func _room() -> void:
 	env.ambient_light_color = Color(0.55, 0.5, 0.6)
 	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = Graphics.shadows()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -75,7 +75,7 @@ func _room() -> void:
 	lamp.light_color = Color(1, 0.8, 0.55)
 	lamp.light_energy = 2.2
 	lamp.omni_range = 7.0
-	lamp.shadow_enabled = true
+	lamp.shadow_enabled = Graphics.shadows()
 	lamp.position = Vector3(0.3, 2.4, -0.5)
 	add_child(lamp)
 	dog = DogModel.new()
@@ -264,6 +264,7 @@ func refresh() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	_list.add_child(bottom)
 	_button(bottom, p.sound_label(), 18, func(): game.toggle_sound()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(bottom, Graphics.label(), 18, func(): game.toggle_graphics()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(bottom, "도움말", 18, func(): _help.visible = true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(bottom, "처음부터", 18, func(): game.reset_save()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg.text = game.message

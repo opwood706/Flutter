@@ -41,6 +41,7 @@ func _run() -> void:
 	await _test_house_walls()
 	await _test_weather_roll()
 	await _test_balance()
+	await _test_graphics()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -51,8 +52,9 @@ func _run() -> void:
 	for c in root.get_children():
 		c.queue_free()
 	Sounds.clear()
-	for i in 3:
+	for i in 10:
 		await process_frame
+		OS.delay_msec(20)  # 소리 스레드가 멈춘 소리를 놓아줄 실제 시간(시험은 고정 프레임이라 빨리 돈다)
 	quit(1 if _fails > 0 else 0)
 
 
@@ -657,3 +659,28 @@ func _test_balance() -> void:
 	for e in MapData.ENEMY_SPAWNS + MapData.WAREHOUSE_ENEMIES + MapData.HOUSE_ENEMIES:
 		counts[e[0]] = int(counts.get(e[0], 0)) + 1
 	print("  균형: 적 ", counts)
+
+
+func _test_graphics() -> void:
+	Graphics.path = "user://test_settings.cfg"
+	if FileAccess.file_exists(Graphics.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
+	Graphics.load_settings()
+	_check(not Graphics.low and Graphics.label() == "그래픽: 높음", "처음에는 그래픽 높음")
+	Graphics.toggle()
+	Graphics.low = false
+	Graphics.load_settings()
+	_check(Graphics.low, "그래픽 낮음이 저장되고 다시 읽힌다")
+	await _fresh(Vector2(1050, 750), false)
+	var sun: DirectionalLight3D = null
+	for c in raid.get_children():
+		if c is DirectionalLight3D:
+			sun = c
+	_check(sun != null and not sun.shadow_enabled, "그래픽 낮음이면 해 그림자를 끈다")
+	raid._rain_effect()
+	_check(raid._rain_fx.amount == Graphics.RAIN_DROPS_LOW, "그래픽 낮음이면 빗줄기가 줄어든다")
+	Graphics.toggle()
+	_check(not Graphics.low, "다시 누르면 높음")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
+	Graphics.path = "user://settings.cfg"
+	Graphics._loaded = false

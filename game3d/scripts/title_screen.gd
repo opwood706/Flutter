@@ -14,7 +14,7 @@ func _ready() -> void:
 	env.ambient_light_color = Color(0.5, 0.5, 0.72)
 	env.ambient_light_energy = 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = Graphics.shadows()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -22,7 +22,7 @@ func _ready() -> void:
 	sun.light_color = Color(1, 0.7, 0.45)
 	sun.light_energy = 0.9
 	sun.rotation_degrees = Vector3(-25, -60, 0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Graphics.shadows()
 	add_child(sun)
 	Mats.part(self, Mats.box(30, 0.1, 30), Mats.color(WorldBuilder.GROUND, 1.0), Vector3(0, -0.05, 0))
 	Mats.part(self, Mats.box(30, 0.02, 2.2), Mats.color(WorldBuilder.ROAD, 0.95), Vector3(0, 0.01, 0))

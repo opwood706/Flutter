@@ -19,6 +19,9 @@ func _ready() -> void:
 		elif a == "--demo":
 			# 확인용 사진: 실제 저장 파일은 건드리지 않는다
 			SaveService.path = "user://demo.json"
+			Graphics.path = "user://demo-settings.cfg"
+			Graphics.low = false
+			Graphics._loaded = true
 	_rng.randomize()
 	next_weather = GameData.roll_weather(_rng)
 	progress = SaveService.load_progress()
@@ -136,6 +139,13 @@ func equip_weapon(id: String) -> void:
 	progress.equipped_weapon = id
 	message = "%s을(를) 장착했어요." % GameData.WEAPONS[id]["name"]
 	SaveService.save_progress(progress)
+
+
+## 그래픽 높음/낮음을 바꾼다(다음 화면부터 적용, 은신처는 바로 다시 그린다).
+func toggle_graphics() -> void:
+	Graphics.toggle()
+	message = "그래픽을 %s으로 바꿨어요. 끊기면 낮음을 써 보세요." % ("낮음" if Graphics.low else "높음")
+	show_hideout()
 
 
 func toggle_sound() -> void:

@@ -83,6 +83,8 @@ static func make_loop(name: String, volume := 0.35) -> AudioStreamPlayer:
 static func clear() -> void:
 	for pl in _players:
 		if is_instance_valid(pl):
+			pl.stop()  # 재생 중인 소리를 멈춰야 끝낼 때 소리 자원이 남지 않는다
+			pl.stream = null
 			pl.queue_free()
 	_players.clear()
 	_streams.clear()
