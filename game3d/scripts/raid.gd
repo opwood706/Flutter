@@ -443,6 +443,7 @@ func _environment() -> void:
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.shadow_enabled = Graphics.shadows()
 	sun.directional_shadow_max_distance = 18.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # 4분할보다 그리기 적음
 	add_child(sun)
 
 

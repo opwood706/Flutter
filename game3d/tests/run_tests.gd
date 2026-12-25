@@ -692,6 +692,10 @@ func _test_graphics() -> void:
 	await process_frame
 	await process_frame
 	_check(not raid.hud._fps_label.visible, "다시 누르면 숨긴다")
+	_check(not Mats.casts_shadow(Mats.box(2, 0.01, 0.3), Mats.color(Color.WHITE))
+			and not Mats.casts_shadow(Mats.box(1, 1, 1), Mats.glow(Color.YELLOW))
+			and Mats.casts_shadow(Mats.box(1, 1, 1), Mats.color(Color.WHITE)),
+			"납작한 판과 빛나는 것은 그림자를 안 그린다(그리기 횟수 줄이기)")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
 	Graphics.path = "user://settings.cfg"
 	Graphics._loaded = false
