@@ -179,6 +179,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_P):
 		if not ended:
 			set_paused(not paused)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
+		hud.toggle_fps()
 
 
 ## 판 규칙: 시간, 가까운 상자, 탈출 지점. Flutter 판 raid_game.dart 의 _raidUpdate 와 같다.
@@ -440,7 +442,7 @@ func _environment() -> void:
 		sun.light_energy = 0.4
 	sun.rotation_degrees = Vector3(-38, -40, 0)
 	sun.shadow_enabled = Graphics.shadows()
-	sun.directional_shadow_max_distance = 30.0
+	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)
 
 

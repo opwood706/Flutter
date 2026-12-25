@@ -667,7 +667,7 @@ func _test_graphics() -> void:
 	if FileAccess.file_exists(Graphics.path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
 	Graphics.load_settings()
-	_check(not Graphics.low and Graphics.label() == "그래픽: 높음", "처음에는 그래픽 높음")
+	_check(not Graphics.low and Graphics.label() == "그래픽: 높음", "PC에서는 처음에 그래픽 높음(휴대폰은 낮음)")
 	Graphics.toggle()
 	Graphics.low = false
 	Graphics.load_settings()
@@ -682,6 +682,16 @@ func _test_graphics() -> void:
 	_check(raid._rain_fx.amount == Graphics.RAIN_DROPS_LOW, "그래픽 낮음이면 빗줄기가 줄어든다")
 	Graphics.toggle()
 	_check(not Graphics.low, "다시 누르면 높음")
+	raid.hud.toggle_fps()
+	await process_frame
+	await process_frame
+	_check(Graphics.show_fps and raid.hud._fps_label.visible and raid.hud._fps_label.text.begins_with("화면 속도"),
+			"멈춤 창 버튼으로 화면 속도를 켜면 왼쪽 위에 보인다")
+	_check(raid.hud._fps_button.text == "화면 속도 숨기기", "켜면 버튼 글이 숨기기로 바뀐다")
+	raid.hud.toggle_fps()
+	await process_frame
+	await process_frame
+	_check(not raid.hud._fps_label.visible, "다시 누르면 숨긴다")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
 	Graphics.path = "user://settings.cfg"
 	Graphics._loaded = false

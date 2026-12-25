@@ -8,6 +8,9 @@ var _draw_layer: Control
 var _hp_label: Label
 var _info_label: Label
 var _timer_label: Label
+var _fps_label: Label
+var _fps_wait := 0.0
+var _fps_button: Button
 var _msg_label: Label
 var _tip_label: Label
 var _extract_label: Label
@@ -41,6 +44,8 @@ func _ready() -> void:
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.position = Vector2(-80, 12)
 	_timer_label.size = Vector2(160, 50)
+	_fps_label = _label(root, Vector2(24, 132), 18)
+	_fps_label.modulate = Color(0.7, 1, 0.8)
 	_msg_label = _label(root, Vector2(0, 0), 26)
 	_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_msg_label.position = Vector2(-400, -200)
@@ -129,6 +134,8 @@ func _build_pause(root: Control) -> void:
 	_panel_button(_pause_main, "탐험 포기", func():
 		_pause_main.visible = false
 		_pause_confirm.visible = true)
+	_panel_button(_pause_main, _fps_button_text(), func(): toggle_fps())
+	_fps_button = _pause_main.get_child(_pause_main.get_child_count() - 1)
 	_pause_confirm = VBoxContainer.new()
 	_pause_confirm.add_theme_constant_override("separation", 14)
 	stack.add_child(_pause_confirm)
@@ -243,7 +250,32 @@ func _process(delta: float) -> void:
 	if buttons["interact"]["visible"]:
 		interact_mode = "pick" if near.has_room_for(p) else ("swap" if near.can_swap_better(p) else "full")
 		buttons["interact"]["label"] = {"pick": "줍기", "swap": "바꾸기", "full": "가득"}[interact_mode]
+	_update_fps(delta)
 	_draw_layer.queue_redraw()
+
+
+## 화면 속도 표시(초당 그림 수와 한 장면 그리기 횟수). 0.5초마다 바꾼다.
+func _update_fps(delta: float) -> void:
+	_fps_label.visible = Graphics.show_fps
+	if not Graphics.show_fps:
+		return
+	_fps_wait -= delta
+	if _fps_wait > 0.0:
+		return
+	_fps_wait = 0.5
+	_fps_label.text = "화면 속도 %d · 그리기 %d" % [Engine.get_frames_per_second(),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))]
+
+
+func _fps_button_text() -> String:
+	return "화면 속도 숨기기" if Graphics.show_fps else "화면 속도 보기"
+
+
+func toggle_fps() -> void:
+	Graphics.toggle_fps()
+	_fps_wait = 0.0
+	if _fps_button:
+		_fps_button.text = _fps_button_text()
 
 
 func _on_finished(r: Dictionary) -> void:
