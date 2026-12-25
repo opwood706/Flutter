@@ -13,6 +13,10 @@ func _initialize() -> void:
 			for spot in SPOTS:
 				total += await _measure(low, weather, spot)
 			print("그래픽 %s · %s: 그리기 평균 %d" % ["낮음" if low else "높음", weather, total / SPOTS.size()])
+	Sounds.clear()
+	for i in 10:
+		await process_frame
+		OS.delay_msec(20)
 	quit()
 
 

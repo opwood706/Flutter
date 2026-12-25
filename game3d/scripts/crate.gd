@@ -71,6 +71,8 @@ func _build() -> void:
 		shape.position = Vector3(0, 0.25, 0)
 		body.add_child(shape)
 		add_child(body)
+	# 움직이지 않는 몸통 조각은 재질마다 하나로 합친다(뚜껑은 따로 남아 들썩인다)
+	WorldBuilder.merge_static(_body)
 	# 주스가 들어 있으면 빨간 병 표시
 	_juice = Mats.part(self, Mats.capsule(0.06, 0.2), Mats.glow(Color(0.95, 0.3, 0.45), 1.2),
 			Vector3(0.3, 0.62, 0))
