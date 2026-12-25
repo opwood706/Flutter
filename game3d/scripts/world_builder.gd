@@ -40,6 +40,7 @@ static func build(root: Node3D, seed_value: int) -> void:
 	_fences(root, rng)
 	_trees(root, rng)
 	_edges(root)
+	merge_static(root)
 
 
 static func _ground(root: Node3D) -> void:
@@ -510,3 +511,53 @@ static func _edges(root: Node3D) -> void:
 		shape.shape = b
 		shape.position = spec[0]
 		body.add_child(shape)
+
+
+## 움직이지 않는 조각을 재질·그림자·8m 칸마다 한 덩어리로 합친다(휴대폰 그리기 횟수 줄이기).
+## 건물의 지붕(full)·잘린 벽(cut)처럼 켜고 끄는 묶음은 따로 합쳐서 지붕 걷기는 그대로 된다.
+const MERGE_TILE := 8.0
+
+
+static func merge_static(container: Node3D) -> void:
+	for child in container.get_children():
+		if child is Node3D and not (child is MeshInstance3D) and not (child is CollisionObject3D) \
+				and not (child is Light3D) and not (child is Camera3D):
+			merge_static(child)
+	var groups := {}
+	var originals: Array[MeshInstance3D] = []
+	for child in container.get_children():
+		if child is MeshInstance3D:
+			_collect(child, Transform3D.IDENTITY, groups, originals, container)
+	if originals.size() < 2:
+		return
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for item in g["items"]:
+			st.append_from(item[0], 0, item[1])
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = g["mat"]
+		mi.cast_shadow = g["shadow"]
+		container.add_child(mi)
+	for o in originals:
+		container.remove_child(o)
+		o.free()
+
+
+static func _collect(mi: MeshInstance3D, parent_xf: Transform3D, groups: Dictionary,
+		originals: Array[MeshInstance3D], top: Node3D) -> void:
+	var xf := parent_xf * mi.transform
+	if mi.get_parent() == top:
+		originals.append(mi)
+	if mi.mesh != null and mi.material_override != null and mi.visible:
+		var world_pos := (top.global_transform * xf).origin if top.is_inside_tree() else xf.origin
+		var tile := Vector2i(floori(world_pos.x / MERGE_TILE), floori(world_pos.z / MERGE_TILE))
+		var key := "%d|%d|%d|%d" % [mi.material_override.get_instance_id(), mi.cast_shadow, tile.x, tile.y]
+		if not groups.has(key):
+			groups[key] = {"mat": mi.material_override, "shadow": mi.cast_shadow, "items": []}
+		groups[key]["items"].append([mi.mesh, xf])
+	for c in mi.get_children():
+		if c is MeshInstance3D:
+			_collect(c, xf, groups, originals, top)

@@ -692,6 +692,9 @@ func _test_graphics() -> void:
 	await process_frame
 	await process_frame
 	_check(not raid.hud._fps_label.visible, "다시 누르면 숨긴다")
+	var meshes := raid.find_children("*", "MeshInstance3D", true, false).size()
+	print("  그리기 조각 수: ", meshes)
+	_check(meshes < 600, "움직이지 않는 조각을 합쳐 판의 조각 수가 600개보다 적다 (%d)" % meshes)
 	_check(not Mats.casts_shadow(Mats.box(2, 0.01, 0.3), Mats.color(Color.WHITE))
 			and not Mats.casts_shadow(Mats.box(1, 1, 1), Mats.glow(Color.YELLOW))
 			and Mats.casts_shadow(Mats.box(1, 1, 1), Mats.color(Color.WHITE)),
