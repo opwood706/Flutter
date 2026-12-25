@@ -41,4 +41,20 @@ static func sections() -> Array:
 			"초록 화살표는 가장 가까운 탈출구를 가리켜요.",
 			"강아지를 가리는 건물은 지붕이 걷혀서 안이 보여요.",
 		]],
+		["만든 이와 라이선스", [
+			"털뭉치 탐험대: 그림·모델·소리 모두 이 프로젝트에서 직접 만들었어요.",
+			"이 게임은 Godot Engine으로 만들었어요(MIT 라이선스). Copyright (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur.",
+			"Godot에 함께 들어 있는 부품: " + ", ".join(_godot_parts()),
+			Engine.get_license_text(),
+		]],
 	]
+
+
+## Godot 엔진에 함께 들어 있는 제3자 부품 이름(라이선스 표시용).
+static func _godot_parts() -> PackedStringArray:
+	var names := PackedStringArray()
+	for info in Engine.get_copyright_info():
+		var n: String = info.get("name", "")
+		if n != "" and n != "Godot Engine":
+			names.append(n)
+	return names
