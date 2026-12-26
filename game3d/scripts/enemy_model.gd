@@ -25,6 +25,8 @@ func _build() -> void:
 			_magpie()
 		_:
 			_hound()
+	# 몸통 안 조각은 함께 움직이므로 재질마다 하나로 합친다(그리기 횟수 줄이기)
+	WorldBuilder.merge_static(_body)
 	var shadow := Mats.part(self, Mats.cylinder(0.3, 0.3, 0.01, 20),
 			Mats.see_through(Color(0, 0, 0, 0.25)), Vector3(0, 0.01, 0))
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
