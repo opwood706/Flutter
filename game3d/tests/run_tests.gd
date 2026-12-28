@@ -753,7 +753,13 @@ func _test_mascot() -> void:
 	var m := DogModel.new()
 	root.add_child(m)
 	await process_frame
-	_check(m._legs.size() == 2 and m._ears.size() == 2, "주인공은 두 발로 서고 귀가 둘이다")
+	if m.imported:
+		_check(m.find_children("*", "Skeleton3D", true, false).size() == 1 and m._walk_anim != ""
+				and m._idle_anim != "", "받은 마스코트 모델은 뼈대와 걷기·서 있기 동작이 있다")
+		_check(m._hand_slot != null and m._gun.get_parent() == m._hand_slot,
+				"받은 모델은 원래 총을 빼고 손 자리에 장착한 총을 쥔다")
+	else:
+		_check(m._legs.size() == 2 and m._ears.size() == 2, "주인공은 두 발로 서고 귀가 둘이다")
 	m.set_weapon("bee_smg")
 	await process_frame
 	_check(m.weapon_id == "bee_smg" and m._gun.get_child_count() > 0, "장착한 무기에 맞춰 든 총이 바뀐다")
@@ -767,7 +773,19 @@ func _test_mascot() -> void:
 	for mi in m.meshes():
 		var mat := mi.material_override as StandardMaterial3D
 		vc = vc and mat != null and mat.vertex_color_use_as_albedo
-	_check(vc and m.meshes().size() >= 12, "주인공 몸은 조각한 모델이고 털 색을 꼭짓점 색으로 칠한다")
+	if not m.imported:
+		_check(vc and m.meshes().size() >= 12, "주인공 몸은 조각한 모델이고 털 색을 꼭짓점 색으로 칠한다")
+	# 조각 모델(받은 모델이 없을 때 쓰는 것)도 계속 맞는지 따로 본다
+	var sc := DogModel.new()
+	sc.imported = false
+	for c in sc.get_children():
+		sc.remove_child(c)
+		c.free()
+	sc._build_sculpted()
+	root.add_child(sc)
+	await process_frame
+	_check(sc._legs.size() == 2 and sc._ears.size() == 2, "조각 모델(예비)도 두 발로 서고 귀가 둘이다")
+	sc.queue_free()
 	# 이미지→3D 도구에서 받은 모델 맞추기: 크기·바닥·가운데·앞 방향, 걷기 동작
 	var big := _fake_imported_scene()
 	var im := DogModel.new()

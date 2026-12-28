@@ -27,9 +27,11 @@ const HEIGHT := 1.04
 ## glTF 모델은 보통 +Z 를 앞으로 만든다. 게임은 -Z 가 앞이라 반 바퀴 돌린다
 const IMPORTED_TURN := 180.0
 var imported := false
+var _hand_slot: Node3D  ## 받은 모델의 손에 붙은 총 자리(뼈를 따라 움직임)
 var _anim: AnimationPlayer
 var _walk_anim := ""
 var _idle_anim := ""
+var _run_anim := ""
 const WEAPONS := preload("res://assets/models/weapons.glb")
 
 
@@ -41,6 +43,10 @@ func _build() -> void:
 	if ResourceLoader.exists(IMPORTED_PATH):
 		use_imported(load(IMPORTED_PATH))
 		return
+	_build_sculpted()
+
+
+func _build_sculpted() -> void:
 	# 매끈한 조각 모델(tools/make-mascot-model.py 가 만든 mascot.glb)을 불러와 움직일 부위를 찾는다
 	var scene: Node3D = MODEL.instantiate()
 	add_child(scene)
@@ -71,6 +77,7 @@ func use_imported(packed: PackedScene, turn_deg := IMPORTED_TURN) -> void:
 	_tail = null
 	_head = null
 	_gun = null
+	_hand_slot = null
 	imported = true
 	_body = Node3D.new()
 	_body.name = "Body"
@@ -85,20 +92,36 @@ func use_imported(packed: PackedScene, turn_deg := IMPORTED_TURN) -> void:
 	var basis := Basis(Vector3.UP, deg_to_rad(turn_deg))
 	var anchor := Vector3(box.get_center().x, box.position.y, box.get_center().z) * s
 	fit.transform = Transform3D(basis.scaled(Vector3.ONE * s), -(basis * anchor))
+	# 모델에 총이 손에 붙어 있으면(Pistol) 그 자리를 총 자리로 쓰고, 원래 총은 뺀다.
+	# 받은 총은 +Z 가 앞이고 게임 총은 -Z 가 앞이라 반 바퀴 돌리고, 모델을 줄인 만큼 총은 되돌려 키운다.
+	var baked := scene.find_child("Pistol", true, false) as Node3D
+	if baked:
+		_hand_slot = Node3D.new()
+		_hand_slot.name = "HandSlot"
+		baked.get_parent().add_child(_hand_slot)
+		_hand_slot.transform = Transform3D(baked.transform.basis.orthonormalized() * Basis(Vector3.UP, PI) / s,
+				baked.transform.origin)
+		baked.get_parent().remove_child(baked)
+		baked.free()
 	_anim = null
 	for n in scene.find_children("*", "AnimationPlayer", true, false):
 		_anim = n
 		break
 	_walk_anim = ""
 	_idle_anim = ""
+	_run_anim = ""
 	if _anim:
 		for a in _anim.get_animation_list():
 			var low := String(a).to_lower()
-			if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
+			if _walk_anim == "" and low.contains("walk"):
 				_walk_anim = a
+			elif _run_anim == "" and low.contains("run"):
+				_run_anim = a
 			elif _idle_anim == "" and low.contains("idle"):
 				_idle_anim = a
-		for a in [_walk_anim, _idle_anim]:
+		if _walk_anim == "":
+			_walk_anim = _run_anim
+		for a in [_walk_anim, _idle_anim, _run_anim]:
 			if a != "":
 				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	set_weapon(weapon_id)
@@ -169,8 +192,11 @@ func set_weapon(id: String) -> void:
 	pick.transform = Transform3D.IDENTITY
 	_gun = Node3D.new()
 	_gun.add_child(pick)
-	_gun.position = Vector3(0.0, 0.43, -0.29)
-	_body.add_child(_gun)
+	if _hand_slot:
+		_hand_slot.add_child(_gun)
+	else:
+		_gun.position = Vector3(0.0, 0.43, -0.29)
+		_body.add_child(_gun)
 	_use_vertex_colors(_gun)
 
 
@@ -211,7 +237,9 @@ func animate(delta: float) -> void:
 func _animate_imported(phase: float) -> void:
 	# 받은 모델: 들어 있는 동작을 틀고, 걷기 동작이 없으면 몸을 통통 튀기며 기울인다
 	var want := ""
-	if walk > 0.1 and _walk_anim != "":
+	if walk > 0.8 and _run_anim != "":
+		want = _run_anim
+	elif walk > 0.1 and _walk_anim != "":
 		want = _walk_anim
 	elif _idle_anim != "":
 		want = _idle_anim
@@ -224,3 +252,10 @@ func _animate_imported(phase: float) -> void:
 	if _walk_anim == "":
 		_body.position.y = absf(sin(phase)) * 0.035 * walk + sin(_t * 2.2) * 0.006 * (1.0 - walk)
 		_body.rotation_degrees.z = sin(phase) * 4.0 * walk
+
+
+## 총구가 몸 가운데에서 옆으로 얼마나 벗어났는지(주인공 기준 오른쪽 +, 미터). 총알을 총 끝에서 내보내려고 쓴다
+func muzzle_side() -> float:
+	if _gun == null or not _gun.is_inside_tree() or not is_inside_tree():
+		return 0.0
+	return to_local(_gun.global_position).x

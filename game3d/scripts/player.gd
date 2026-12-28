@@ -175,7 +175,9 @@ func try_fire() -> bool:
 		raid.shake(0.06)
 	var spread: float = deg_to_rad(weapon["spread_deg"])
 	var base := atan2(facing.z, facing.x)
-	var muzzle_pos := position + facing * 0.55  # 마스코트는 총을 몸 가운데에서 두 손으로 든다
+	# 마스코트가 든 총의 옆 위치만큼 옮겨 총 끝에서 쏜다
+	var side := Vector3(-facing.z, 0, facing.x)
+	var muzzle_pos := position + facing * 0.55 + side * model.muzzle_side()
 	for i in int(weapon["pellets"]):
 		var a := base + _rng.randf_range(-1.0, 1.0) * spread
 		raid.spawn_bullet(muzzle_pos, Vector3(cos(a), 0, sin(a)), weapon["bullet_speed"],

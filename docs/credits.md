@@ -16,6 +16,7 @@
 | 스토어 대표 그림·스크린샷 | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_store_art.py`, `tools/store_shots_test.dart` | 구글 플레이 등록(초안) |
 | Godot Engine 4.7 | Juan Linietsky, Ariel Manzur and contributors | MIT | https://godotengine.org | 3D 판(`game3d/`) 전체: 엔진, 그리기, 물리, 소리 |
 | 주인공 마스코트 디자인(남색 여우, 가슴의 D) | 사용자(프로젝트 주인)가 준 캐릭터 시트(2026-12-28) | 사용자 소유 | 사용자가 채팅으로 보냄(그림 파일은 앱에 넣지 않음) | 3D 판 주인공 모델의 생김새 기준 |
+| 주인공 3D 모델(`game3d/assets/models/mascot-meshy.glb`, 뼈대·서기·걷기·뛰기·쏘기 동작 포함) | 사용자가 Meshy(이미지→3D)로 만들어 보냄(2026-12-28) | Meshy 무료 요금제로 만들었으면 CC BY 4.0(스토어 설명 등에 Meshy 표기 필요), 유료 요금제면 사용자 소유 | https://www.meshy.ai | 3D 판 주인공(이 파일이 없으면 아래 조각 모델을 씀) |
 | 주인공·총 3D 모델(`game3d/assets/models/mascot.glb`, `weapons.glb`) | 이 프로젝트(코드로 조각) | 프로젝트 소유 | `game3d/tools/make-mascot-model.py`로 만듦 | 3D 판 주인공과 든 총 |
 | scikit-image 0.26(마칭 큐브) | scikit-image 개발자들 | BSD-3-Clause | https://scikit-image.org | 모델 만드는 도구에서만 씀(앱에 안 들어감) |
 | fast-simplification 0.2 | PyVista 개발자들 | MIT | https://pypi.org/project/fast-simplification | 모델 만드는 도구에서 삼각형 줄이기(앱에 안 들어감) |
