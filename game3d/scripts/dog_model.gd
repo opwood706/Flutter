@@ -22,8 +22,9 @@ var _ear_rest: Array = []
 const MODEL := preload("res://assets/models/mascot.glb")
 ## 이미지→3D 도구에서 받은 모델을 이 이름으로 넣으면 조각 모델 대신 쓴다
 const IMPORTED_PATH := "res://assets/models/mascot-meshy.glb"
-## 받은 모델을 맞출 키(귀 끝까지, 미터). 조각 모델과 같은 크기
-const HEIGHT := 1.04
+## 받은 모델을 맞출 키(귀 끝까지, 미터). 받은 모델은 몸이 가늘어 위에서 보면 작아 보여서
+## 조각 모델(1.04m)보다 10% 크게 둔다
+const HEIGHT := 1.15
 ## glTF 모델은 보통 +Z 를 앞으로 만든다. 게임은 -Z 가 앞이라 반 바퀴 돌린다
 const IMPORTED_TURN := 180.0
 var imported := false
