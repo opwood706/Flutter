@@ -707,6 +707,47 @@ func _test_graphics() -> void:
 	Graphics._loaded = false
 
 
+## 이미지→3D 도구가 주는 모양을 흉내 낸 장면: 크기 2배, +Z 가 앞, 바닥에서 떠 있음, 걷기·서 있기 동작
+func _fake_imported_scene() -> PackedScene:
+	var root_n := Node3D.new()
+	root_n.name = "Imported"
+	var mi := MeshInstance3D.new()
+	mi.name = "BodyMesh"
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.4
+	cap.height = 2.0
+	mi.mesh = cap
+	mi.position = Vector3(0.3, 1.5, -0.2)
+	root_n.add_child(mi)
+	mi.owner = root_n
+	var nose := MeshInstance3D.new()
+	nose.name = "Nose"
+	nose.mesh = SphereMesh.new()
+	(nose.mesh as SphereMesh).radius = 0.05
+	(nose.mesh as SphereMesh).height = 0.1
+	nose.position = Vector3(0.3, 2.0, 0.25)  # 앞(+Z)
+	root_n.add_child(nose)
+	nose.owner = root_n
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	var lib := AnimationLibrary.new()
+	for nm in ["Armature|Walk", "Armature|Idle"]:
+		var an := Animation.new()
+		an.length = 1.0
+		var tr := an.add_track(Animation.TYPE_VALUE)
+		an.track_set_path(tr, "BodyMesh:rotation:y")
+		an.track_insert_key(tr, 0.0, 0.0)
+		an.track_insert_key(tr, 1.0, 0.1)
+		lib.add_animation(nm, an)
+	ap.add_animation_library("", lib)
+	root_n.add_child(ap)
+	ap.owner = root_n
+	var packed := PackedScene.new()
+	packed.pack(root_n)
+	root_n.free()
+	return packed
+
+
 func _test_mascot() -> void:
 	# 주인공 마스코트: 두 발, 두 귀, 장착한 무기 모양
 	var m := DogModel.new()
@@ -727,6 +768,32 @@ func _test_mascot() -> void:
 		var mat := mi.material_override as StandardMaterial3D
 		vc = vc and mat != null and mat.vertex_color_use_as_albedo
 	_check(vc and m.meshes().size() >= 12, "주인공 몸은 조각한 모델이고 털 색을 꼭짓점 색으로 칠한다")
+	# 이미지→3D 도구에서 받은 모델 맞추기: 크기·바닥·가운데·앞 방향, 걷기 동작
+	var big := _fake_imported_scene()
+	var im := DogModel.new()
+	im.use_imported(big, 180.0)
+	root.add_child(im)
+	await process_frame
+	var box := AABB()
+	var first := true
+	for mi in im.get_node("Body/Fit").find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = mi.global_transform * mi.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	_check(absf(box.size.y - DogModel.HEIGHT) < 0.02 and absf(box.position.y) < 0.02
+			and absf(box.get_center().x) < 0.02 and absf(box.get_center().z) < 0.02,
+			"받은 모델은 키 %.2fm, 발은 바닥, 가운데는 원점에 맞춘다" % DogModel.HEIGHT)
+	var nose: Node3D = im.find_child("Nose", true, false)
+	_check(nose.global_position.z < -0.05, "받은 모델(+Z 가 앞)을 반 바퀴 돌려 게임 앞(-Z)을 보게 한다")
+	im.walk = 1.0
+	im.animate(0.1)
+	_check(im._anim.current_animation == im._walk_anim and im._walk_anim.contains("Walk"),
+			"받은 모델에 걷기 동작이 있으면 걸을 때 그것을 튼다")
+	im.walk = 0.0
+	im.animate(0.1)
+	_check(im._anim.current_animation == im._idle_anim, "멈추면 서 있기 동작으로 돌아간다")
+	_check(im._gun != null and im._gun.get_child(0).name == im.weapon_id, "받은 모델도 장착한 무기를 든다")
+	im.queue_free()
 	m.queue_free()
 	await _fresh(Vector2(1050, 750), false)
 	_check(raid.player.model.weapon_id == raid.player.weapon_id, "판에서 주인공이 장착한 무기를 든다")

@@ -41,6 +41,9 @@
 ## 자주 쓰는 명령
 
 ```
+# 이미지→3D 도구(Meshy 등)에서 받은 주인공 모델 쓰기: 파일 이름을 바꿔 넣기만 하면 된다
+#   game3d/assets/models/mascot-meshy.glb  (키·바닥·방향·걷기 동작은 dog_model.gd 가 맞춤)
+
 # 주인공·총 모델 다시 만들기(numpy, scikit-image, fast-simplification 필요) → assets/models/*.glb
 python3 game3d/tools/make-mascot-model.py
 

@@ -5,6 +5,7 @@ extends Node3D
 ## 두 발로 서서 두 손으로 총을 든다. 큰 머리, 파란 눈, 흰 볼과 가슴, 가슴의 파란 D,
 ## 하늘색 귀 안쪽과 앞머리, 지그재그 줄무늬에 끝이 흰 큰 꼬리, 올리브색 가방. 앞은 -Z 방향.
 ## (클래스 이름은 다른 파일과 맞추려고 DogModel 그대로 둔다)
+## assets/models/mascot-meshy.glb 가 있으면(Meshy 같은 이미지→3D 도구에서 받은 모델) 그것을 먼저 쓴다.
 
 
 var walk := 0.0  ## 0~1, 걷는 정도
@@ -19,6 +20,16 @@ var _gun: Node3D
 var _ear_rest: Array = []
 
 const MODEL := preload("res://assets/models/mascot.glb")
+## 이미지→3D 도구에서 받은 모델을 이 이름으로 넣으면 조각 모델 대신 쓴다
+const IMPORTED_PATH := "res://assets/models/mascot-meshy.glb"
+## 받은 모델을 맞출 키(귀 끝까지, 미터). 조각 모델과 같은 크기
+const HEIGHT := 1.04
+## glTF 모델은 보통 +Z 를 앞으로 만든다. 게임은 -Z 가 앞이라 반 바퀴 돌린다
+const IMPORTED_TURN := 180.0
+var imported := false
+var _anim: AnimationPlayer
+var _walk_anim := ""
+var _idle_anim := ""
 const WEAPONS := preload("res://assets/models/weapons.glb")
 
 
@@ -27,6 +38,9 @@ func _init() -> void:
 
 
 func _build() -> void:
+	if ResourceLoader.exists(IMPORTED_PATH):
+		use_imported(load(IMPORTED_PATH))
+		return
 	# 매끈한 조각 모델(tools/make-mascot-model.py 가 만든 mascot.glb)을 불러와 움직일 부위를 찾는다
 	var scene: Node3D = MODEL.instantiate()
 	add_child(scene)
@@ -42,6 +56,78 @@ func _build() -> void:
 	var shadow := Mats.part(self, Mats.cylinder(0.3, 0.3, 0.01, 20),
 			Mats.see_through(Color(0, 0, 0, 0.28)), Vector3(0, 0.01, 0))
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 이미지→3D 도구에서 받은 모델(한 덩어리, 자체 텍스처)을 주인공으로 쓴다.
+## 키를 HEIGHT 에 맞추고, 발을 바닥에, 가운데를 원점에 두고, 앞이 -Z 를 보게 돌린다.
+## 모델에 걷기·서 있기 동작이 들어 있으면 그것을 틀고, 없으면 몸 전체를 살짝 흔든다.
+func use_imported(packed: PackedScene, turn_deg := IMPORTED_TURN) -> void:
+	for c in get_children():
+		remove_child(c)
+		c.free()
+	_legs.clear()
+	_ears.clear()
+	_ear_rest.clear()
+	_tail = null
+	_head = null
+	_gun = null
+	imported = true
+	_body = Node3D.new()
+	_body.name = "Body"
+	add_child(_body)
+	var fit := Node3D.new()
+	fit.name = "Fit"
+	_body.add_child(fit)
+	var scene: Node3D = packed.instantiate()
+	fit.add_child(scene)
+	var box := _bounds(scene, Transform3D.IDENTITY)
+	var s := HEIGHT / maxf(box.size.y, 0.001)
+	var basis := Basis(Vector3.UP, deg_to_rad(turn_deg))
+	var anchor := Vector3(box.get_center().x, box.position.y, box.get_center().z) * s
+	fit.transform = Transform3D(basis.scaled(Vector3.ONE * s), -(basis * anchor))
+	_anim = null
+	for n in scene.find_children("*", "AnimationPlayer", true, false):
+		_anim = n
+		break
+	_walk_anim = ""
+	_idle_anim = ""
+	if _anim:
+		for a in _anim.get_animation_list():
+			var low := String(a).to_lower()
+			if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
+				_walk_anim = a
+			elif _idle_anim == "" and low.contains("idle"):
+				_idle_anim = a
+		for a in [_walk_anim, _idle_anim]:
+			if a != "":
+				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	set_weapon(weapon_id)
+	var shadow := Mats.part(self, Mats.cylinder(0.3, 0.3, 0.01, 20),
+			Mats.see_through(Color(0, 0, 0, 0.28)), Vector3(0, 0.01, 0))
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 아직 트리에 붙지 않은 장면의 메시 전체를 감싸는 상자(장면 기준 좌표)
+static func _bounds(n: Node, xf: Transform3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for c in n.get_children():
+		var cx := xf
+		if c is Node3D:
+			cx = xf * (c as Node3D).transform
+		var sub := AABB()
+		var has := false
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+			sub = cx * (c as MeshInstance3D).mesh.get_aabb()
+			has = true
+		var deep := _bounds(c, cx)
+		if deep.size != Vector3.ZERO:
+			sub = deep if not has else sub.merge(deep)
+			has = true
+		if has:
+			out = sub if first else out.merge(sub)
+			first = false
+	return out
 
 
 ## glb 의 털 색은 꼭짓점 색(선형)에 들어 있어서, 그 색을 바탕색으로 쓰는 재질로 바꾼다.
@@ -108,6 +194,9 @@ func _process(delta: float) -> void:
 func animate(delta: float) -> void:
 	_t += delta
 	var phase := _t * 12.0
+	if imported:
+		_animate_imported(phase)
+		return
 	for i in _legs.size():
 		var side := 1.0 if i == 0 else -1.0
 		_legs[i].rotation_degrees.x = sin(phase) * 40.0 * walk * side
@@ -117,3 +206,21 @@ func animate(delta: float) -> void:
 	for i in _ears.size():
 		_ears[i].rotation = _ear_rest[i] + Vector3(0, 0, deg_to_rad(sin(phase + i) * 5.0 * walk))
 	_head.rotation_degrees.x = sin(_t * 2.0) * 3.0
+
+
+func _animate_imported(phase: float) -> void:
+	# 받은 모델: 들어 있는 동작을 틀고, 걷기 동작이 없으면 몸을 통통 튀기며 기울인다
+	var want := ""
+	if walk > 0.1 and _walk_anim != "":
+		want = _walk_anim
+	elif _idle_anim != "":
+		want = _idle_anim
+	if _anim:
+		if want == "":
+			_anim.stop()
+		elif _anim.current_animation != want:
+			_anim.play(want, 0.15)
+		_anim.speed_scale = 0.6 + walk * 0.6 if want == _walk_anim else 1.0
+	if _walk_anim == "":
+		_body.position.y = absf(sin(phase)) * 0.035 * walk + sin(_t * 2.2) * 0.006 * (1.0 - walk)
+		_body.rotation_degrees.z = sin(phase) * 4.0 * walk
