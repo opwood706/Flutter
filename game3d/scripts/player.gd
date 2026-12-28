@@ -45,12 +45,13 @@ func _ready() -> void:
 	shape.position.y = 0.45
 	add_child(shape)
 	model = DogModel.new()
+	model.set_weapon(weapon_id)
 	add_child(model)
 	_muzzle = OmniLight3D.new()
 	_muzzle.light_color = Color(1.0, 0.8, 0.4)
 	_muzzle.omni_range = 3.0
 	_muzzle.light_energy = 0.0
-	_muzzle.position = Vector3(0.2, 0.5, -0.7)
+	_muzzle.position = Vector3(0.0, 0.48, -0.6)
 	model.add_child(_muzzle)
 	_flash_mat = Mats.glow(Color(1, 0.3, 0.3), 1.0)
 
@@ -174,7 +175,7 @@ func try_fire() -> bool:
 		raid.shake(0.06)
 	var spread: float = deg_to_rad(weapon["spread_deg"])
 	var base := atan2(facing.z, facing.x)
-	var muzzle_pos := position + facing * 0.55 + Vector3(-facing.z, 0, facing.x) * 0.2
+	var muzzle_pos := position + facing * 0.55  # 마스코트는 총을 몸 가운데에서 두 손으로 든다
 	for i in int(weapon["pellets"]):
 		var a := base + _rng.randf_range(-1.0, 1.0) * spread
 		raid.spawn_bullet(muzzle_pos, Vector3(cos(a), 0, sin(a)), weapon["bullet_speed"],

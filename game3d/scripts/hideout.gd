@@ -79,6 +79,8 @@ func _room() -> void:
 	lamp.position = Vector3(0.3, 2.4, -0.5)
 	add_child(lamp)
 	dog = DogModel.new()
+	if game != null and game.progress != null:
+		dog.set_weapon(game.progress.equipped_weapon)
 	dog.position = Vector3(0, 0, 0.2)
 	dog.rotation_degrees.y = 200
 	add_child(dog)

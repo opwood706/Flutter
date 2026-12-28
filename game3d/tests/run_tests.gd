@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_weather_roll()
 	await _test_balance()
 	await _test_graphics()
+	await _test_mascot()
 	_test_save_is_safe()
 	await _test_game_flow()
 	_test_help_and_sounds()
@@ -704,3 +705,17 @@ func _test_graphics() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Graphics.path))
 	Graphics.path = "user://settings.cfg"
 	Graphics._loaded = false
+
+
+func _test_mascot() -> void:
+	# 주인공 마스코트: 두 발, 두 귀, 장착한 무기 모양
+	var m := DogModel.new()
+	root.add_child(m)
+	await process_frame
+	_check(m._legs.size() == 2 and m._ears.size() == 2, "주인공은 두 발로 서고 귀가 둘이다")
+	m.set_weapon("bee_smg")
+	await process_frame
+	_check(m.weapon_id == "bee_smg" and m._gun.get_child_count() > 0, "장착한 무기에 맞춰 든 총이 바뀐다")
+	m.queue_free()
+	await _fresh(Vector2(1050, 750), false)
+	_check(raid.player.model.weapon_id == raid.player.weapon_id, "판에서 주인공이 장착한 무기를 든다")

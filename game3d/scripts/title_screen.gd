@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Node3D
-## 첫 화면. 해 질 녘 마을 길에 강아지가 서 있고, 제목과 "시작하기" 버튼.
+## 첫 화면. 해 질 녘 마을 길에 주인공 마스코트가 서 있고, 제목과 "시작하기" 버튼.
 
 var game: Node
 var dog: DogModel
@@ -57,7 +57,7 @@ func _ready() -> void:
 	cam.look_at(Vector3(0.9, 0.7, 0))
 	var args := OS.get_cmdline_user_args()
 	if "--icon" in args:
-		# 앱 아이콘: 강아지 얼굴을 가까이, 따뜻한 단색 배경
+		# 앱 아이콘: 주인공 얼굴을 가까이, 따뜻한 단색 배경
 		env.background_color = Color(0.55, 0.3, 0.12)
 		env.glow_enabled = false
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
