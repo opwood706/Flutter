@@ -16,6 +16,10 @@
 | 스토어 대표 그림·스크린샷 | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `tools/make_store_art.py`, `tools/store_shots_test.dart` | 구글 플레이 등록(초안) |
 | Godot Engine 4.7 | Juan Linietsky, Ariel Manzur and contributors | MIT | https://godotengine.org | 3D 판(`game3d/`) 전체: 엔진, 그리기, 물리, 소리 |
 | 주인공 마스코트 디자인(남색 여우, 가슴의 D) | 사용자(프로젝트 주인)가 준 캐릭터 시트(2026-12-28) | 사용자 소유 | 사용자가 채팅으로 보냄(그림 파일은 앱에 넣지 않음) | 3D 판 주인공 모델의 생김새 기준 |
+| 주인공·총 3D 모델(`game3d/assets/models/mascot.glb`, `weapons.glb`) | 이 프로젝트(코드로 조각) | 프로젝트 소유 | `game3d/tools/make-mascot-model.py`로 만듦 | 3D 판 주인공과 든 총 |
+| scikit-image 0.26(마칭 큐브) | scikit-image 개발자들 | BSD-3-Clause | https://scikit-image.org | 모델 만드는 도구에서만 씀(앱에 안 들어감) |
+| fast-simplification 0.2 | PyVista 개발자들 | MIT | https://pypi.org/project/fast-simplification | 모델 만드는 도구에서 삼각형 줄이기(앱에 안 들어감) |
+| NumPy | NumPy 개발자들 | BSD-3-Clause | https://numpy.org | 모델 만드는 도구에서만 씀(앱에 안 들어감) |
 | 3D 판 모델(주인공·적·마을·은신처) | 이 프로젝트에서 직접 만듦(주인공은 위 디자인을 따라 기본 도형으로 조립) | 이 프로젝트 소유 | 코드로 상자·공·원기둥을 조립(`game3d/scripts/*_model.gd`, `world_builder.gd`) | 3D 판 화면 전체 |
 | 3D 판 효과음 12개(`game3d/assets/audio/`) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | 2D 판 `tools/make_sounds.py` 로 만든 같은 파일 | 3D 판 효과음 |
 | 빗소리(`game3d/assets/audio/rain.wav`) | 이 프로젝트에서 직접 만듦 | 이 프로젝트 소유 | `game3d/tools/make-rain-sound.py` 로 생성 | 3D 판 비 오는 판 |

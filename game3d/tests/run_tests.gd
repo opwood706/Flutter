@@ -716,6 +716,17 @@ func _test_mascot() -> void:
 	m.set_weapon("bee_smg")
 	await process_frame
 	_check(m.weapon_id == "bee_smg" and m._gun.get_child_count() > 0, "장착한 무기에 맞춰 든 총이 바뀐다")
+	_check(m._gun.get_child(0).name == "bee_smg", "든 총은 조각한 무기 모델에서 이름이 같은 것을 고른다")
+	var ok_all := true
+	for w in ["acorn_pistol", "bee_smg", "pinecone_shotgun", "needle_rifle"]:
+		m.set_weapon(w)
+		ok_all = ok_all and m._gun.get_child(0).name == w
+	_check(ok_all, "무기 네 가지 모두 조각한 총 모델이 있다")
+	var vc := true
+	for mi in m.meshes():
+		var mat := mi.material_override as StandardMaterial3D
+		vc = vc and mat != null and mat.vertex_color_use_as_albedo
+	_check(vc and m.meshes().size() >= 12, "주인공 몸은 조각한 모델이고 털 색을 꼭짓점 색으로 칠한다")
 	m.queue_free()
 	await _fresh(Vector2(1050, 750), false)
 	_check(raid.player.model.weapon_id == raid.player.weapon_id, "판에서 주인공이 장착한 무기를 든다")

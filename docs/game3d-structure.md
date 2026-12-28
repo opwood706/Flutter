@@ -19,7 +19,7 @@
 | | `map_data.gd` | 건물·길·상자·적 자리, 2D 좌표(100px=1m)를 3D로 바꾸기 |
 | | `help_data.gd` | 도움말 글(숫자는 game_data 에서 읽음) |
 | 판 | `raid.gd` | 판 시작, 날씨, 시간, 줍기, 탈출, 멈춤, 확인용 사진 옵션 |
-| | `player.gd`, `dog_model.gd` | 주인공 움직임·쏘기·구르기, 주인공 마스코트 모양(무기마다 총 모양) |
+| | `player.gd`, `dog_model.gd` | 주인공 움직임·쏘기·구르기, 조각한 주인공 모델 불러오기·흔들기(무기마다 총 모양) |
 | | `enemy.gd`, `enemy_model.gd` | 적 생각(보기·쫓기·쏘기), 적 모양과 걷는 동작 |
 | | `bullet.gd`, `crate.gd` | 총알, 상자와 자루 |
 | | `nav.gd` | 0.5m 칸 길 찾기(AStarGrid2D) |
@@ -41,7 +41,11 @@
 ## 자주 쓰는 명령
 
 ```
-# 주인공 캐릭터 시트(네 방향) 찍기(화면 필요)
+# 주인공·총 모델 다시 만들기(numpy, scikit-image, fast-simplification 필요) → assets/models/*.glb
+python3 game3d/tools/make-mascot-model.py
+
+# 주인공 캐릭터 시트(네 방향) 찍기(화면 필요). --close 는 얼굴 가까이
+
 godot --path game3d --resolution 1344x756 -s tools/mascot-sheet.gd -- --shot=sheet.png --weapon=bee_smg
 
 # 시험(화면 없이)

@@ -1,16 +1,20 @@
 extends SceneTree
 ## 주인공 마스코트를 네 방향(앞·왼쪽·오른쪽·뒤)으로 찍어 캐릭터 시트처럼 한 장에 모은다.
 ## 쓰는 법: godot --path game3d --resolution 1344x756 -s tools/mascot-sheet.gd -- --shot=파일.png [--weapon=bee_smg]
+## --close 를 붙이면 앞모습 얼굴을 가까이 찍는다.
 
 func _initialize() -> void:
 	await process_frame
 	var shot := "mascot-sheet.png"
 	var weapon := "acorn_pistol"
+	var close := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.substr(7)
 		elif a.begins_with("--weapon="):
 			weapon = a.substr(9)
+		elif a == "--close":
+			close = true
 	var world := Node3D.new()
 	root.add_child(world)
 	var env := Environment.new()
@@ -43,9 +47,12 @@ func _initialize() -> void:
 		world.add_child(m)
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.position = Vector3(0, 1.0, 5.6)
+	cam.position = Vector3(0, 0.85, 5.6)
 	world.add_child(cam)
 	cam.look_at(Vector3(0, 0.5, 0))
+	if close:
+		cam.position = Vector3(-1.95 + 0.35, 0.8, 1.7)
+		cam.look_at(Vector3(-1.95, 0.62, 0))
 	for i in 10:
 		await process_frame
 	root.get_viewport().get_texture().get_image().save_png(shot)
