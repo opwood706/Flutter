@@ -170,6 +170,7 @@ func try_fire() -> bool:
 	mag -= 1
 	_fire_cd = weapon["fire_interval"]
 	_muzzle.light_energy = 3.0
+	model.shoot()
 	Sounds.play(Sounds.SHOOT, 0.5)
 	if raid:
 		raid.shake(0.06)

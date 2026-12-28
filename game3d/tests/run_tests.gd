@@ -811,6 +811,27 @@ func _test_mascot() -> void:
 	im.animate(0.1)
 	_check(im._anim.current_animation == im._idle_anim, "멈추면 서 있기 동작으로 돌아간다")
 	_check(im._gun != null and im._gun.get_child(0).name == im.weapon_id, "받은 모델도 장착한 무기를 든다")
+	# 쏘기: 총이 뒤로 튀고, 서 있으면 쏘기 동작, 걷는 중이면 걷기 동작을 지킨다
+	var real := DogModel.new()
+	root.add_child(real)
+	await process_frame
+	if real.imported and real._shoot_anim != "":
+		real.walk = 0.0
+		real.animate(0.05)
+		real.shoot()
+		real.animate(0.05)
+		_check(real._anim.current_animation == real._shoot_anim and real._gun.position.z > real._gun_base.z,
+				"서서 쏘면 쏘기 동작이 나오고 총이 뒤로 튄다")
+		for i in 20:
+			real.animate(0.05)
+		_check(real._anim.current_animation == real._idle_anim and real._gun.position.is_equal_approx(real._gun_base),
+				"쏘기가 끝나면 서 있기 동작으로 돌아가고 총도 제자리")
+		real.walk = 1.0
+		real.animate(0.05)
+		real.shoot()
+		real.animate(0.02)
+		_check(real._anim.current_animation == real._run_anim, "뛰면서 쏘면 다리 동작(뛰기)을 그대로 지킨다")
+	real.queue_free()
 	im.queue_free()
 	m.queue_free()
 	await _fresh(Vector2(1050, 750), false)

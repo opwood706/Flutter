@@ -32,6 +32,10 @@ var _anim: AnimationPlayer
 var _walk_anim := ""
 var _idle_anim := ""
 var _run_anim := ""
+var _shoot_anim := ""
+var _shoot_left := 0.0  ## 쏘기 동작이 남은 시간(초)
+var _recoil := 0.0  ## 0~1, 총이 뒤로 튀는 정도
+var _gun_base := Vector3.ZERO
 const WEAPONS := preload("res://assets/models/weapons.glb")
 
 
@@ -110,6 +114,7 @@ func use_imported(packed: PackedScene, turn_deg := IMPORTED_TURN) -> void:
 	_walk_anim = ""
 	_idle_anim = ""
 	_run_anim = ""
+	_shoot_anim = ""
 	if _anim:
 		for a in _anim.get_animation_list():
 			var low := String(a).to_lower()
@@ -119,6 +124,8 @@ func use_imported(packed: PackedScene, turn_deg := IMPORTED_TURN) -> void:
 				_run_anim = a
 			elif _idle_anim == "" and low.contains("idle"):
 				_idle_anim = a
+			elif _shoot_anim == "" and (low.contains("shoot") or low.contains("fire")):
+				_shoot_anim = a
 		if _walk_anim == "":
 			_walk_anim = _run_anim
 		for a in [_walk_anim, _idle_anim, _run_anim]:
@@ -197,6 +204,7 @@ func set_weapon(id: String) -> void:
 	else:
 		_gun.position = Vector3(0.0, 0.43, -0.29)
 		_body.add_child(_gun)
+	_gun_base = _gun.position
 	_use_vertex_colors(_gun)
 
 
@@ -217,11 +225,25 @@ func _process(delta: float) -> void:
 	animate(delta)
 
 
+## 한 발 쏠 때 부른다. 총이 뒤로 살짝 튀고, 서 있으면 받은 모델의 쏘기 동작을 튼다
+## (걷는 중에는 다리 동작을 지키려고 쏘기 동작은 틀지 않는다)
+func shoot() -> void:
+	_recoil = 1.0
+	if imported and _anim and _shoot_anim != "" and walk < 0.2:
+		_anim.speed_scale = 1.0
+		_anim.play(_shoot_anim, 0.05)
+		_shoot_left = minf(_anim.get_animation(_shoot_anim).length, 0.6)
+
+
 func animate(delta: float) -> void:
 	_t += delta
 	var phase := _t * 12.0
+	_recoil = move_toward(_recoil, 0.0, delta * 8.0)
+	if _gun:
+		_gun.position = _gun_base + Vector3(0, 0.01, 0.04) * _recoil
+		_gun.rotation.x = 0.3 * _recoil
 	if imported:
-		_animate_imported(phase)
+		_animate_imported(phase, delta)
 		return
 	for i in _legs.size():
 		var side := 1.0 if i == 0 else -1.0
@@ -234,8 +256,13 @@ func animate(delta: float) -> void:
 	_head.rotation_degrees.x = sin(_t * 2.0) * 3.0
 
 
-func _animate_imported(phase: float) -> void:
+func _animate_imported(phase: float, delta: float) -> void:
 	# 받은 모델: 들어 있는 동작을 틀고, 걷기 동작이 없으면 몸을 통통 튀기며 기울인다
+	if _shoot_left > 0.0:
+		_shoot_left -= delta
+		if walk < 0.2:
+			return  # 쏘기 동작이 끝날 때까지 둔다
+		_shoot_left = 0.0
 	var want := ""
 	if walk > 0.8 and _run_anim != "":
 		want = _run_anim
