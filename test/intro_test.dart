@@ -3,7 +3,6 @@ import 'package:hello_world/game/pages/game_page.dart';
 import 'package:hello_world/intro/models/intro_config.dart';
 import 'package:hello_world/intro/pages/intro_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// 화면 크기를 논리 크기(dp)로 바꾼다.
 void setScreen(WidgetTester tester, Size logical, {double ratio = 2.8125}) {
@@ -22,7 +21,6 @@ Future<void> pumpIntro(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('인트로에 게임 이름과 시작 버튼이 보인다 (S21 가로)', (tester) async {
     setScreen(tester, s21Landscape);

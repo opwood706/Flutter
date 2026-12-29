@@ -1,8 +1,8 @@
 # 3D 판 안드로이드 빌드 준비 (윈도우 PC)
 
 2026-12-22 작성. 3D 판(`game3d/`, Godot 4.7)을 갤럭시 S21에서 돌리고, 구글 플레이용 AAB 로 만드는 순서다.
-2D 판 첫 AAB 준비(Android Studio, 패키지 이름, 업로드 키)를 먼저 끝냈다고 보고, 그때 만든 것을 그대로 쓴다.
-같은 패키지 이름과 같은 업로드 키로 서명해야 비공개 테스트 중에 3D 판으로 바꿔 올릴 수 있다.
+2D 판은 2026-12-29에 없앴고, 구글 플레이에는 이 3D 판만 올린다.
+Android Studio 설치와 업로드 키 만들기는 `docs/setup-windows.md` 의 3번과 5번을 따른다(키 파일은 깃에 올리지 않는다).
 
 ## 1. 한 번만 하는 준비
 
@@ -21,10 +21,10 @@
 
 ## 2. 패키지 이름과 업로드 키
 
-- `game3d/export_presets.cfg` 의 `package/unique_name` 을 2D 판 `android/app/build.gradle.kts` 의 `applicationId` 와 같은 값으로 바꾼다. `python tools/preflight.py` 가 둘이 같은지 확인한다.
-- 메뉴 **프로젝트 → 내보내기 → Android** 의 **Keystore → Release** 에 2D 판 업로드 키 파일 경로, 별칭, 비밀번호를 넣는다.
+- `game3d/export_presets.cfg` 의 `package/unique_name` 을 정한 패키지 이름으로 바꾸고, Flutter 앱 설정 `android/app/build.gradle.kts` 의 `applicationId` 도 같은 값으로 맞춘다. `python tools/preflight.py` 가 둘이 같은지 확인한다.
+- 메뉴 **프로젝트 → 내보내기 → Android** 의 **Keystore → Release** 에 업로드 키 파일 경로, 별칭, 비밀번호를 넣는다.
   비밀번호는 `game3d/.godot/export_credentials.cfg` 에만 저장되고 깃에는 올라가지 않는다.
-- `version/code` 는 2D 판에서 마지막으로 올린 빌드 번호보다 커야 한다(구글 플레이 규칙).
+- `version/code` 는 올릴 때마다 지난번보다 커야 한다(구글 플레이 규칙).
 
 ## 3. 휴대폰에서 바로 실행해 보기
 
@@ -52,4 +52,4 @@ C:\godot\Godot_v4.7-stable_win64_console.exe --headless --path .\game3d --export
 - "No export template found": 1-3 을 다시 한다.
 - "Android build template not installed": 1-5 를 한다.
 - "Invalid Android SDK path": 1-4 의 Android SDK Path 를 확인한다.
-- 업로드 때 "서명이 다름": 2D 판과 다른 키로 서명한 것이다. 2 의 Keystore 를 2D 판 업로드 키로 바꾼다.
+- 업로드 때 "서명이 다름": 처음 올린 것과 다른 키로 서명한 것이다. 2 의 Keystore 를 처음 쓴 업로드 키로 바꾼다.

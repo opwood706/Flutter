@@ -4,44 +4,27 @@
 
 ## 매 세션 시작 순서
 
-코드와 문서의 기준은 GitHub 저장소 opwood706/Flutter 다(2026-12-16부터). 게임 코드는 `lib/game/`. 작업은 dev 브랜치에서 한다. 작업 단위를 마치면 로컬 커밋만 하고 /mnt/project-files/game-pending/ 에 git bundle 사본을 둔다. GitHub 푸시는 결과물을 사용자에게 보여 주고 사용자가 승인했을 때만 한다(2026-12-16 사용자 요청). 사용자가 `/gitpush`를 입력하면 승인으로 본다. 윈도우 PC의 개발 폴더는 `Document\Flutter` 한 곳이다. main에 합치는 것은 사용자가 한다. 옛 Godot 판은 opwood706/animal-party-over-ai-project(참고용).
+코드와 문서의 기준은 GitHub 저장소 opwood706/Flutter 다(2026-12-16부터). 게임 코드는 `game3d/`(Godot 4.7, 3D 판). 2D 판 `lib/game/`은 2026-12-29에 없앴다. 작업은 dev 브랜치에서 한다. 작업 단위를 마치면 로컬 커밋만 하고 /mnt/project-files/game-pending/ 에 git bundle 사본을 둔다. GitHub 푸시는 결과물을 사용자에게 보여 주고 사용자가 승인했을 때만 한다(2026-12-16 사용자 요청). 사용자가 `/gitpush`를 입력하면 승인으로 본다. 윈도우 PC의 개발 폴더는 `Document\Flutter` 한 곳이다. main에 합치는 것은 사용자가 한다. 옛 Godot 판은 opwood706/animal-party-over-ai-project(참고용).
 
 1. `docs/progress.md`(이 파일), `docs/decisions.md`, `docs/gdd.md`를 읽는다.
 2. 사용자가 PC나 휴대폰에서 실행해 보고 남긴 오류나 의견이 있으면 그것부터 고친다.
-3. 밸런스 숫자는 `lib/game/models/game_data.dart`, 맵 배치는 `lib/game/raid/map_data.dart`에서만 바꾼다.
+3. 밸런스 숫자는 `game3d/scripts/game_data.gd`, 맵 배치는 `game3d/scripts/map_data.gd`에서만 바꾼다.
 4. 새 결정은 `docs/decisions.md`에 이유 한 줄과 함께 적는다.
-5. 바꾼 뒤 `flutter analyze`(오류 0)와 `flutter test`(모두 통과)를 확인한다.
+5. 바꾼 뒤 3D 판 시험(`godot --headless --fixed-fps 60 --path game3d -s tests/run_tests.gd`), `flutter analyze`(오류 0), `flutter test`(모두 통과)를 확인한다.
 5. 끝날 때 이 파일의 날짜별 기록과 "다음 할 일"을 고치고 로컬 커밋 + bundle 저장. 푸시는 사용자 승인 뒤.
 
 ## 폴더 구조
 
 ```
-lib/
-  main.dart                       게임 시작, 가로 화면·몰입 모드
-  game/
-    models/game_data.dart         물건·무기·적·업그레이드 표, 판 설정
-    models/game_progress.dart     코인, 보관함, 시설 단계, 장착 무기, 기록(저장 형식)
-    models/raid_result.dart       판 결과
-    services/save_service.dart    shared_preferences 저장·불러오기
-    controllers/game_controller.dart  은신처 ↔ 판 흐름, 팔기·업그레이드·장착
-    pages/game_page.dart          첫 화면(불러오기 → 은신처/판)
-    pages/hideout_page.dart       은신처 화면
-    pages/raid_page.dart          판 화면(손가락 입력을 게임에 넘김)
-    raid/raid_game.dart           판: 생성, 시간, 줍기, 탈출 판정, 카메라, 키보드
-    raid/map_data.dart            맵 크기, 건물, 상자, 적, 탈출구 위치
-    raid/map_layer.dart           땅·길·건물 그리기
-    raid/collision.dart           원·사각형 충돌, 시야 선
-    raid/player.dart              플레이어 너구리
-    raid/enemy.dart               적(근접형, 원거리형)
-    raid/bullet.dart              총알
-    raid/loot_crate.dart          상자와 떨어진 자루
-    raid/extraction_zone.dart     탈출구
-    raid/raid_hud.dart            판 HUD(글씨, 스틱, 버튼, 화살표, 안내)
-    raid/hud_controls.dart        가상 스틱, 화면 버튼, 탈출 화살표
-    raid/draw_utils.dart          그리기 도우미, 글꼴
-  home/, chat/                    사용자가 만든 MVC 뼈대(게임과 무관, 그대로 둠)
-test/widget_test.dart             은신처 → 판 → 이동 → 탈출 → 보관함, 저장 검증, 충돌 테스트
-docs/                             기획서, 결정, 진행, 설치 안내, 스토어 체크리스트, 출처
+game3d/                           3D 판 게임(Godot 4.7). 자세한 구조는 docs/game3d-structure.md
+  scripts/                        게임 코드(규칙 숫자 game_data.gd, 맵 map_data.gd, 주인공 dog_model.gd …)
+  assets/models/                  주인공 Meshy 모델(mascot-meshy.glb), 예비 조각 모델, 총
+  assets/audio/                   효과음(tools/make-sounds.py, make-rain-sound.py 로 만듦)
+  tests/run_tests.gd              3D 판 시험
+  tools/                          캐릭터 시트·스토어 그림·그리기 횟수·모델 만드는 도구
+lib/                              Flutter 앱: 인트로(intro), home, chat. game/pages/game_page.dart 는 "3D 판으로 옮김" 안내만
+store/                            스토어 설명 글·개인정보처리방침, 3d/ 에 그림
+tools/preflight.py                출시 전 점검
 ```
 
 ## 2026-12-15 ~ 12-16 (Godot 판)
@@ -435,6 +418,13 @@ docs/                             기획서, 결정, 진행, 설치 안내, 스�
 - 쏠 때마다 총이 뒤로 살짝 튀고, 서서 쏘면 모델의 Shoot 동작이 나온다. 걷거나 뛰며 쏠 때는 다리 동작을 지키려고 총만 튄다. 시험 126개 통과. (12/29 main 푸시: 마스코트 커밋 4개)
 - 받은 모델은 몸이 가늘어 위에서 보면 예전 주인공보다 작아 보여서 키를 1.04m에서 1.15m로 키웠다(보이는 모양만, 부딪힘 크기는 그대로). 스토어 그림·아이콘 다시 찍음.
 
+## 2026-12-29 2D 판 없애기
+
+- 사용자 요청("2D 버전을 3D 버전처럼 똑같이 못 만들면 없애 줘")으로 2D 판(Flutter + Flame)을 지웠다: `lib/game/` 게임 코드, 2D 시험 2개, 2D 도구(스토어 사진·아이콘·미리보기), 2D 효과음 `assets/audio`, 2D 스토어 그림 `store/screenshots`·`store/feature-graphic.png`, pubspec 의 flame·flame_audio·shared_preferences.
+- Flame은 2D 엔진이라 3D 모델·조명·카메라를 같게 낼 수 없어서, 똑같이 만드는 대신 지웠다.
+- 인트로(`lib/intro`)는 그대로 두고, 시작 버튼이 여는 `GamePage`만 "3D 판으로 옮겼어요" 안내 화면으로 바꿨다. home·chat 도 그대로.
+- 효과음 만드는 도구는 3D 판이 쓰므로 `game3d/tools/make-sounds.py`로 옮겼다. 출시 점검(`tools/preflight.py`)은 스토어 그림을 `store/3d/`에서 본다. 스토어 설명 글의 "강아지 탐험대원"을 "여우 탐험대원"으로 고쳤다.
+
 ## 사용자 확인 결과
 
 - 2026-12-15: 구글 플레이 개발자 계정은 새로 만든다(테스터 12명 14일 비공개 테스트 적용). 비공개 테스트 12/26 시작, 첫 AAB 12/24까지.
@@ -452,10 +442,10 @@ docs/                             기획서, 결정, 진행, 설치 안내, 스�
 ## 다음 할 일 (위에서부터)
 
 1. 사용자 PC·휴대폰 실행 오류와 조작 의견 반영(받으면 바로)
-2. 2주 차: 아이콘 초안 사용자 확인(초안은 넣음, 색·표정 의견 반영). 소리 크기는 들어 보고 조정
-3. 2주 차: 스토어 그림과 설명 글 사용자 확인(초안은 `store/`에 있음)
+2. 소리 크기는 들어 보고 조정
+3. 스토어 설명 글 사용자 확인(`store/listing-ko.md`)
 4. 첫 AAB 업로드는 보류(2026-12-23 사용자: 아직 완성이 아니라 더 고치고 싶어서 12/24 업로드를 미룸, 새 날짜 미정). 날짜가 정해지면 다시 잡는다. 필요한 사용자 몫: Android Studio 설치, 패키지 이름 정하기, 업로드 키 만들기. 패키지 이름이 정해지면 바로 반영. 빌드 전에 `python tools/preflight.py` 로 점검(지금은 패키지 이름 1개 실패, 업로드 키 1개 주의)
-5. 3D 판 안드로이드 내보내기: 사용자 PC에서 `docs/setup-godot-android.md` 순서대로(템플릿·SDK 경로·빌드 템플릿·같은 업로드 키) → S21 원클릭 실행 → 비공개 테스트 중에 3D 판 AAB로 교체. 내보내기 설정 `game3d/export_presets.cfg` 는 준비됨(패키지 이름은 2D 판과 함께 바꾼다)
-6. 3D 판 스토어 그림 사용자 확인(`store/3d/`): 아이콘 512, 대표 그림 1024x500, 스크린샷 5장. 3D 판으로 바꿀 때 Play Console에 올린다
+5. 3D 판 안드로이드 내보내기: 사용자 PC에서 `docs/setup-godot-android.md` 순서대로(템플릿·SDK 경로·빌드 템플릿·같은 업로드 키) → S21 원클릭 실행 → 3D 판 AAB 업로드. 내보내기 설정 `game3d/export_presets.cfg` 는 준비됨(패키지 이름은 Flutter 앱 설정과 함께 바꾼다)
+6. 3D 판 스토어 그림 사용자 확인(`store/3d/`): 아이콘 512, 대표 그림 1024x500, 스크린샷 7장
 7. 한글 글꼴(Noto Sans KR, OFL)을 사용자가 받은 파일로 넣기(클라우드에서는 내려받기가 막혀 있음)
 8. 3D 판 다듬기: 사용자 실행 의견 반영, 제한 시간(5분)과 적 수를 실제로 해 본 느낌에 맞춰 고치기(사용자 의견 받은 뒤)

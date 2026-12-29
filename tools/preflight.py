@@ -18,6 +18,7 @@ GRADLE = ROOT / "android/app/build.gradle.kts"
 MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
 RES = ROOT / "android/app/src/main/res"
 STORE = ROOT / "store"
+STORE_ART = ROOT / "store/3d"  # 대표 그림·스크린샷은 3D 판 것(2D 판은 2026-12-29에 없앰)
 
 results: list[tuple[str, str, str]] = []  # (표시, 항목, 설명)
 
@@ -67,7 +68,7 @@ def check_application_id() -> None:
 
 
 def check_godot_package() -> None:
-    """3D 판(Godot) 내보내기 설정의 패키지 이름이 2D 판과 같은지. 다르면 3D 판으로 바꿔 올릴 수 없다."""
+    """3D 판(Godot) 내보내기 설정의 패키지 이름이 Flutter 앱 설정과 같은지(같은 이름으로 올리기로 함)."""
     preset = ROOT / "game3d/export_presets.cfg"
     if not preset.exists():
         return
@@ -76,9 +77,9 @@ def check_godot_package() -> None:
     if not pm:
         fail("3D 판 패키지 이름", "game3d/export_presets.cfg 에 package/unique_name 이 없어요")
     elif gm and pm.group(1) != gm.group(1):
-        fail("3D 판 패키지 이름", f"3D 판 {pm.group(1)} 와 2D 판 {gm.group(1)} 가 달라요. 같아야 바꿔 올릴 수 있어요")
+        fail("3D 판 패키지 이름", f"3D 판 {pm.group(1)} 와 Flutter 앱 {gm.group(1)} 가 달라요. 같게 맞춰 주세요")
     else:
-        ok("3D 판 패키지 이름", "2D 판과 같음")
+        ok("3D 판 패키지 이름", "Flutter 앱 설정과 같음")
 
 
 def check_manifest() -> None:
@@ -141,13 +142,13 @@ def check_store() -> None:
         ok("개인정보처리방침", "store/privacy-policy-ko.md 있음(웹 주소로 올려야 해요)")
     else:
         fail("개인정보처리방침", "store/privacy-policy-ko.md 가 없어요")
-    feature = STORE / "feature-graphic.png"
+    feature = STORE_ART / "feature-graphic.png"
     size = png_size(feature) if feature.exists() else None
     if size == (1024, 500):
         ok("대표 그림", "1024x500")
     else:
-        fail("대표 그림", f"store/feature-graphic.png 가 1024x500 이어야 해요(지금 {size})")
-    shots = sorted((STORE / "screenshots").glob("*.png")) if (STORE / "screenshots").exists() else []
+        fail("대표 그림", f"store/3d/feature-graphic.png 가 1024x500 이어야 해요(지금 {size})")
+    shots = sorted((STORE_ART / "screenshots").glob("*.png")) if (STORE_ART / "screenshots").exists() else []
     good = [s for s in shots if (sz := png_size(s)) and min(sz) >= 320 and max(sz) <= 3840
             and max(sz) <= 2 * min(sz)]
     if len(good) >= 2:

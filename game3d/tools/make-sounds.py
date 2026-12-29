@@ -1,7 +1,7 @@
 """털뭉치 탐험대 효과음을 코드로 직접 만든다(외부 소리 파일 없음, 라이선스 걱정 없음).
 
-실행: python3 tools/make_sounds.py   (numpy 필요)
-결과: assets/audio/*.wav (22050Hz, 16비트, 모노)
+실행: python3 game3d/tools/make-sounds.py   (numpy 필요)
+결과: game3d/assets/audio/*.wav (22050Hz, 16비트, 모노)
 """
 import os
 import wave
